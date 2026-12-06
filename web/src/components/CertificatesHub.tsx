@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   FileBadge2,
   ImagePlus,
+  Lock,
   Plus,
   ShieldCheck,
   Trash2,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { BRAND_INFO } from "@/lib/i18n";
 import type { Certificate, CertificateCategory, Locale } from "@/lib/types";
+import { OwnerLoginCard } from "./OwnerLoginCard";
 
 const CERT_CATEGORY_LABELS: Record<
   CertificateCategory | "all",
@@ -67,17 +69,21 @@ const STARTER_SUGGESTIONS: Array<{
 
 export function CertificatesHub({
   initialCertificates,
+  initialIsOwner = false,
 }: {
   initialCertificates: Certificate[];
+  initialIsOwner?: boolean;
 }) {
   const [locale, setLocale] = useState<Locale>("bn");
+  const [isOwner, setIsOwner] = useState(initialIsOwner);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [certificates, setCertificates] =
     useState<Certificate[]>(initialCertificates);
   const [selectedCategory, setSelectedCategory] = useState<
     CertificateCategory | "all"
   >("all");
   const [showUploadForm, setShowUploadForm] = useState<boolean>(
-    initialCertificates.length === 0
+    initialIsOwner && initialCertificates.length === 0
   );
   const [zoomCert, setZoomCert] = useState<Certificate | null>(null);
 
@@ -116,6 +122,10 @@ export function CertificatesHub({
     setTitleEn(s.titleEn);
     setIssuerBn(s.issuerBn);
     setIssuerEn(s.issuerEn);
+    if (!isOwner) {
+      setShowLoginModal(true);
+      return;
+    }
     setShowUploadForm(true);
     setTimeout(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -250,6 +260,10 @@ export function CertificatesHub({
             <button
               type="button"
               onClick={() => {
+                if (!isOwner) {
+                  setShowLoginModal(true);
+                  return;
+                }
                 setShowUploadForm((prev) => !prev);
                 setTimeout(() => {
                   formRef.current?.scrollIntoView({
@@ -260,7 +274,7 @@ export function CertificatesHub({
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#9f1239] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#be123c]"
             >
-              <Plus className="h-3.5 w-3.5" />
+              {isOwner ? <Plus className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
               {locale === "bn" ? "সার্টিফিকেট যোগ করুন" : "Add Certificate"}
             </button>
           </div>
@@ -336,21 +350,31 @@ export function CertificatesHub({
 
           <button
             type="button"
-            onClick={() => setShowUploadForm((prev) => !prev)}
+            onClick={() => {
+              if (!isOwner) {
+                setShowLoginModal(true);
+                return;
+              }
+              setShowUploadForm((prev) => !prev);
+            }}
             className="text-xs font-semibold text-[#9f1239] underline-offset-4 hover:underline"
           >
-            {showUploadForm
-              ? locale === "bn"
-                ? "আপলোড ফর্ম লুকান"
-                : "Hide Upload Form"
+            {isOwner
+              ? showUploadForm
+                ? locale === "bn"
+                  ? "আপলোড ফর্ম লুকান"
+                  : "Hide Upload Form"
+                : locale === "bn"
+                ? "+ নতুন সার্টিফিকেট আপলোড করুন"
+                : "+ Upload New Certificate"
               : locale === "bn"
-              ? "+ নতুন সার্টিফিকেট আপলোড করুন"
-              : "+ Upload New Certificate"}
+              ? "🔒 মালিক লগইন করে সার্টিফিকেট যোগ করুন"
+              : "🔒 Owner Login to Upload Certificate"}
           </button>
         </section>
 
-        {/* Upload Certificate Interface */}
-        {showUploadForm && (
+        {/* Upload Certificate Interface (Owner Only) */}
+        {isOwner && showUploadForm && (
           <section
             ref={formRef}
             className="rounded-3xl border border-[#f1e4d8] bg-white p-5 sm:p-6 cb-card-shadow"
@@ -636,14 +660,16 @@ export function CertificatesHub({
                     )}
                     {cert.issuedDate && <span>• {cert.issuedDate}</span>}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(cert.id)}
-                    title={locale === "bn" ? "মুছে ফেলুন" : "Delete"}
-                    className="rounded-lg p-1 text-rose-700 hover:bg-rose-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cert.id)}
+                      title={locale === "bn" ? "মুছে ফেলুন" : "Delete"}
+                      className="rounded-lg p-1 text-rose-700 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -693,6 +719,32 @@ export function CertificatesHub({
           </section>
         )}
       </main>
+
+      {/* Owner Login Modal for Certificate Management */}
+      {showLoginModal && (
+        <div
+          onClick={() => setShowLoginModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="relative">
+            <button
+              type="button"
+              onClick={() => setShowLoginModal(false)}
+              className="absolute right-3 top-3 z-10 rounded-xl bg-stone-100 p-1.5 text-[#6b5349] hover:bg-stone-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <OwnerLoginCard
+              compact
+              onSuccess={() => {
+                setIsOwner(true);
+                setShowLoginModal(false);
+                setShowUploadForm(true);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Fullscreen Certificate Lightbox */}
       {zoomCert && zoomCert.imageUrl && (

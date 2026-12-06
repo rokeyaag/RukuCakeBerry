@@ -3,6 +3,7 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { CertificateCategory } from "@/lib/types";
+import { requireOwnerSession } from "@/server/auth";
 import {
   createCertificate,
   deleteCertificate,
@@ -38,6 +39,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const contentType = request.headers.get("content-type") ?? "";
     let rawPayload: Record<string, unknown> = {};
@@ -105,6 +109,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id") ?? "";

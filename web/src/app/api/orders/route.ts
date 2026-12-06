@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  getOwnerSessionFromRequest,
+  requireOwnerSession,
+} from "@/server/auth";
+import {
   triggerOrderCreatedAutomation,
   triggerOrderStatusAutomation,
 } from "@/server/automation";
@@ -39,10 +43,33 @@ const updateStatusSchema = z.object({
   ]),
 });
 
+function maskPhone(phone: string): string {
+  const clean = phone.trim();
+  if (clean.length <= 5) return "•••••";
+  return `${clean.slice(0, 3)}••••${clean.slice(-3)}`;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q") ?? undefined;
-  const orders = listOrders(query);
+  const query = searchParams.get("q")?.trim() ?? "";
+  const isOwner = Boolean(getOwnerSessionFromRequest(request));
+
+  if (!isOwner) {
+    if (query.length < 3) {
+      return NextResponse.json(
+        { error: "Owner authentication required", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+    const matched = listOrders(query).map((ord) => ({
+      ...ord,
+      phone: maskPhone(ord.phone),
+      address: `${ord.area} (Verified)`,
+    }));
+    return NextResponse.json({ orders: matched, count: matched.length });
+  }
+
+  const orders = listOrders(query || undefined);
   return NextResponse.json({ orders, count: orders.length });
 }
 
@@ -76,6 +103,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const body = await request.json();
     const parsed = updateStatusSchema.safeParse(body);

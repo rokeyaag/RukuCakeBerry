@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requireOwnerSession } from "@/server/auth";
 import { generateAndSaveFacebookCampaign } from "@/server/automation";
 import {
   insertAutomationLog,
@@ -25,7 +26,10 @@ const createCampaignSchema = z.object({
   highlightProductId: z.string().optional(),
 });
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   const logs = listAutomationLogs(40);
   const campaigns = listFacebookCampaigns();
   const orders = listOrders();
@@ -53,6 +57,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const body = await request.json();
     const parsed = createCampaignSchema.safeParse(body);

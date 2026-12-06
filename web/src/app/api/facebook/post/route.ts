@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requireOwnerSession } from "@/server/auth";
 import { getProductById } from "@/server/db";
 import { runProductFacebookAgent } from "@/server/fb-agent";
 
@@ -9,6 +10,9 @@ const postSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const body = await request.json();
     const parsed = postSchema.safeParse(body);

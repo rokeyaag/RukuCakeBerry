@@ -54,6 +54,7 @@ export function ProductUploadStudio({
 
   // Facebook Graph API config state
   const [fbConfigured, setFbConfigured] = useState(false);
+  const [maskedToken, setMaskedToken] = useState("");
   const [pageId, setPageId] = useState("");
   const [pageAccessToken, setPageAccessToken] = useState("");
   const [publicBaseUrl, setPublicBaseUrl] = useState("https://www.rukucakeberry.com");
@@ -62,9 +63,11 @@ export function ProductUploadStudio({
 
   useEffect(() => {
     fetch("/api/facebook/config")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
+        if (!d) return;
         setFbConfigured(Boolean(d.configured));
+        if (d.maskedToken) setMaskedToken(String(d.maskedToken));
         if (d.pageId) setPageId(String(d.pageId));
         if (d.publicBaseUrl) setPublicBaseUrl(String(d.publicBaseUrl));
       })
@@ -157,6 +160,7 @@ export function ProductUploadStudio({
       const data = await res.json();
       if (res.ok) {
         setFbConfigured(Boolean(data.configured));
+        if (data.maskedToken) setMaskedToken(String(data.maskedToken));
         setPageAccessToken("");
         setConfigSavedMsg(
           locale === "bn"
@@ -448,13 +452,13 @@ export function ProductUploadStudio({
               className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs outline-none"
             />
             <input
-              required
+              required={!fbConfigured}
               type="password"
               value={pageAccessToken}
               onChange={(e) => setPageAccessToken(e.target.value)}
               placeholder={
                 fbConfigured
-                  ? "•••••••• (Paste new Page Access Token to update)"
+                  ? `${maskedToken || "••••••••"} (Leave blank to keep saved token)`
                   : "Facebook Page Access Token (EAA...)"
               }
               className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs outline-none"

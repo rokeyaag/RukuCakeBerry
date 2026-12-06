@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { CategorySlug } from "@/lib/types";
 import {
+  getOwnerSessionFromRequest,
+  requireOwnerSession,
+} from "@/server/auth";
+import {
   createProduct,
   listProducts,
   updateProductStockOrStatus,
@@ -45,7 +49,9 @@ export async function GET(request: NextRequest) {
   const category = searchParams.get("category") ?? undefined;
   const winterOnly = searchParams.get("winter") === "true";
   const query = searchParams.get("q") ?? undefined;
-  const includeInactive = searchParams.get("includeInactive") === "true";
+  const includeInactiveRequested = searchParams.get("includeInactive") === "true";
+  const includeInactive =
+    includeInactiveRequested && Boolean(getOwnerSessionFromRequest(request));
 
   const products = listProducts({
     category,
@@ -61,6 +67,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const contentType = request.headers.get("content-type") ?? "";
     let rawFields: Record<string, unknown> = {};
@@ -142,6 +151,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const auth = requireOwnerSession(request);
+  if ("response" in auth) return auth.response;
+
   try {
     const body = await request.json();
     const parsed = updateProductSchema.safeParse(body);

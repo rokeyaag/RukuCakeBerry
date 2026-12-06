@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
@@ -9,8 +10,12 @@ import {
   Copy,
   ExternalLink,
   Facebook,
+  KeyRound,
+  LogOut,
   Package,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -35,8 +40,19 @@ interface AutomationMetrics {
   totalProducts: number;
 }
 
-export function AdminDashboard() {
+export function AdminDashboard({
+  initialUsername = "rokeya",
+  initialUsingStarterPassword = false,
+}: {
+  initialUsername?: string;
+  initialUsingStarterPassword?: boolean;
+}) {
+  const router = useRouter();
   const [locale, setLocale] = useState<Locale>("bn");
+  const [ownerUsername, setOwnerUsername] = useState(initialUsername);
+  const [usingStarterPassword, setUsingStarterPassword] = useState(
+    initialUsingStarterPassword
+  );
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<FacebookCampaign[]>([]);
@@ -52,6 +68,14 @@ export function AdminDashboard() {
   const [externalAutoPostResult, setExternalAutoPostResult] =
     useState<FacebookAutoPostResult | null>(null);
 
+  // Security & password update state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newUsername, setNewUsername] = useState(initialUsername);
+  const [newPassword, setNewPassword] = useState("");
+  const [savingSecurity, setSavingSecurity] = useState(false);
+  const [securityMsg, setSecurityMsg] = useState<string | null>(null);
+  const [securityErr, setSecurityErr] = useState<string | null>(null);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -60,6 +84,10 @@ export function AdminDashboard() {
         fetch("/api/products?includeInactive=true"),
         fetch("/api/automation"),
       ]);
+      if (ordRes.status === 401 || autoRes.status === 401) {
+        router.refresh();
+        return;
+      }
       const ordJson = await ordRes.json();
       const prodJson = await prodRes.json();
       const autoJson = await autoRes.json();
@@ -72,7 +100,7 @@ export function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     loadAll();
@@ -148,6 +176,47 @@ export function AdminDashboard() {
     setTimeout(() => setCopiedId(null), 1500);
   }
 
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.refresh();
+  }
+
+  async function handleChangeCredentials(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSecurity(true);
+    setSecurityMsg(null);
+    setSecurityErr(null);
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newUsername: newUsername.trim(),
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSecurityErr(data.error ?? "Update failed");
+        return;
+      }
+      setOwnerUsername(data.username ?? ownerUsername);
+      setUsingStarterPassword(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setSecurityMsg(
+        locale === "bn"
+          ? `ইউজারনেম (${data.username}) ও নতুন পাসওয়ার্ড সুরক্ষিতভাবে সংরক্ষিত হয়েছে।`
+          : `Credentials updated securely for ${data.username}.`
+      );
+    } catch {
+      setSecurityErr("Network error while saving credentials.");
+    } finally {
+      setSavingSecurity(false);
+    }
+  }
+
   const statuses: OrderStatus[] = [
     "pending",
     "confirmed",
@@ -189,7 +258,11 @@ export function AdminDashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              @{ownerUsername}
+            </span>
             <div className="flex rounded-xl border border-[#f1e4d8] p-0.5 text-xs font-semibold">
               <button
                 type="button"
@@ -218,11 +291,37 @@ export function AdminDashboard() {
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               {locale === "bn" ? "রিফ্রেশ" : "Refresh"}
             </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-[#9f1239] hover:bg-rose-100"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {locale === "bn" ? "লগআউট" : "Logout"}
+            </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
+        {usingStarterPassword && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <div className="flex items-center gap-2 font-semibold">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                {locale === "bn"
+                  ? "নিরাপত্তা সতর্কতা: আপনি এখনো প্রাথমিক পাসওয়ার্ড ব্যবহার করছেন। নিচের 'অ্যাকাউন্ট নিরাপত্তা' সেকশন থেকে নিজের নতুন পাসওয়ার্ড সেট করুন।"
+                  : "Security notice: You are still using the starter password. Please set your own password below in Owner Account Security."}
+              </span>
+            </div>
+            <a
+              href="#owner-security"
+              className="rounded-lg bg-amber-800 px-3 py-1 font-bold text-white hover:bg-amber-900"
+            >
+              {locale === "bn" ? "পাসওয়ার্ড বদলান" : "Change Password"}
+            </a>
+          </div>
+        )}
         {/* KPI Row */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#f1e4d8] bg-white p-4 cb-card-shadow">
@@ -594,6 +693,96 @@ export function AdminDashboard() {
               </div>
             ))}
           </div>
+        </section>
+
+        {/* Owner Account Security & Password Change */}
+        <section
+          id="owner-security"
+          className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow"
+        >
+          <div className="mb-4 flex items-center gap-3 border-b border-[#f1e4d8] pb-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#2d1810] text-white">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-[#2d1810]">
+                {locale === "bn"
+                  ? "মালিক অ্যাকাউন্ট নিরাপত্তা ও পাসওয়ার্ড পরিবর্তন"
+                  : "Owner Account Security & Password Settings"}
+              </h2>
+              <p className="text-xs text-[#6b5349]">
+                {locale === "bn"
+                  ? "আপনার মালিক প্যানেল ও অটোমেশন সিস্টেমের ইউজারনেম এবং পাসওয়ার্ড এখান থেকে পরিবর্তন করুন"
+                  : "Update your owner login username and password stored securely with salted scrypt hashing"}
+              </p>
+            </div>
+          </div>
+
+          {securityMsg && (
+            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+              {securityMsg}
+            </div>
+          )}
+          {securityErr && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-900">
+              {securityErr}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleChangeCredentials}
+            className="grid gap-3 sm:grid-cols-4 items-end"
+          >
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
+                {locale === "bn" ? "মালিক ইউজারনেম" : "Owner Username"}
+              </label>
+              <input
+                required
+                minLength={3}
+                type="text"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
+                {locale === "bn" ? "বর্তমান পাসওয়ার্ড *" : "Current Password *"}
+              </label>
+              <input
+                required
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
+                {locale === "bn" ? "নতুন পাসওয়ার্ড (৬+ অক্ষর) *" : "New Password (6+ chars) *"}
+              </label>
+              <input
+                required
+                minLength={6}
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingSecurity}
+              className="rounded-xl bg-[#9f1239] px-4 py-2 text-xs font-bold text-white hover:bg-[#be123c] disabled:opacity-60"
+            >
+              {savingSecurity
+                ? "..."
+                : locale === "bn"
+                ? "নতুন পাসওয়ার্ড সেভ করুন"
+                : "Update Credentials"}
+            </button>
+          </form>
         </section>
       </main>
     </div>

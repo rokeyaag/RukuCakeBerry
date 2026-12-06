@@ -985,9 +985,24 @@ export function getFacebookConfig(): FacebookIntegrationConfig {
   };
 }
 
+export function getAppSetting(key: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT value FROM app_settings WHERE key = ?")
+    .get(key) as { value: string } | undefined;
+  return row ? row.value : null;
+}
+
+export function setAppSetting(key: string, value: string): void {
+  const db = getDb();
+  db.prepare(
+    "INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+  ).run(key, value);
+}
+
 export function saveFacebookConfig(input: {
   pageId: string;
-  pageAccessToken: string;
+  pageAccessToken?: string;
   publicBaseUrl?: string;
 }): FacebookIntegrationConfig {
   const db = getDb();
@@ -995,7 +1010,10 @@ export function saveFacebookConfig(input: {
     "INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
   );
   upsert.run("fb_page_id", input.pageId.trim());
-  upsert.run("fb_page_access_token", input.pageAccessToken.trim());
+  const nextToken = input.pageAccessToken?.trim();
+  if (nextToken) {
+    upsert.run("fb_page_access_token", nextToken);
+  }
   if (input.publicBaseUrl !== undefined) {
     upsert.run("public_base_url", input.publicBaseUrl.trim() || "https://www.rukucakeberry.com");
   }

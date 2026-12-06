@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { runCakeBerryAgent } from "../agent";
 import {
+  createOwnerSessionToken,
+  updateOwnerCredentials,
+  verifyOwnerCredentials,
+  verifyOwnerSessionToken,
+} from "../auth";
+import {
   buildFacebookCatalogFeed,
   generateAndSaveFacebookCampaign,
   triggerOrderCreatedAutomation,
@@ -176,5 +182,51 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     assert.equal(listCertificates()[0].certificateNo, "BSCIC-2026-01");
     assert.equal(deleteCertificate(cert.id), true);
     assert.equal(listCertificates().length, 0);
+  });
+
+  it("authenticates owner sessions, verifies signed tokens, and supports password rotation", () => {
+    const bad = verifyOwnerCredentials({
+      username: "rokeya",
+      password: "wrong-password",
+      clientKey: "test-bad",
+    });
+    assert.equal(bad.ok, false);
+    if (!bad.ok) {
+      assert.equal(bad.status, 401);
+    }
+
+    const good = verifyOwnerCredentials({
+      username: "rokeya",
+      password: "RukuAdmin@2026",
+      clientKey: "test-good",
+    });
+    assert.equal(good.ok, true);
+
+    const token = createOwnerSessionToken("rokeya");
+    const validSession = verifyOwnerSessionToken(token);
+    assert.ok(validSession);
+    assert.equal(validSession.username, "rokeya");
+    assert.equal(verifyOwnerSessionToken(`${token}tamper`), null);
+
+    const rotated = updateOwnerCredentials({
+      currentPassword: "RukuAdmin@2026",
+      newUsername: "ruku-owner",
+      newPassword: "NewStrongPassword!99",
+    });
+    assert.equal(rotated.ok, true);
+
+    const oldReject = verifyOwnerCredentials({
+      username: "ruku-owner",
+      password: "RukuAdmin@2026",
+      clientKey: "test-rotate-old",
+    });
+    assert.equal(oldReject.ok, false);
+
+    const newAccept = verifyOwnerCredentials({
+      username: "ruku-owner",
+      password: "NewStrongPassword!99",
+      clientKey: "test-rotate-new",
+    });
+    assert.equal(newAccept.ok, true);
   });
 });
