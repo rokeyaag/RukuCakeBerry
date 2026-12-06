@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Award,
   Bot,
   CheckCircle2,
   Facebook,
@@ -329,6 +330,13 @@ export function CakeBerryStorefront({
               {t.navTrack}
             </a>
             <Link
+              href="/certificates"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950 transition hover:border-[#9f1239] hover:bg-amber-100"
+            >
+              <Award className="h-3.5 w-3.5 text-amber-700" />
+              {locale === "bn" ? "সার্টিফিকেট" : "Certificates"}
+            </Link>
+            <Link
               href="/admin"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#f1e4d8] bg-white px-2.5 py-1 text-xs font-semibold hover:border-[#9f1239] hover:text-[#9f1239]"
             >
@@ -338,6 +346,14 @@ export function CakeBerryStorefront({
           </nav>
 
           <div className="flex items-center gap-2">
+            {/* Mobile Certificates Quick Button */}
+            <Link
+              href="/certificates"
+              className="inline-flex md:hidden items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950"
+            >
+              <Award className="h-3.5 w-3.5 text-amber-700" />
+              <span>{locale === "bn" ? "সনদ" : "Certs"}</span>
+            </Link>
             {/* Bilingual Switcher */}
             <div className="flex items-center rounded-lg border border-[#f1e4d8] bg-white p-0.5 text-[11px] font-semibold">
               <button
@@ -897,6 +913,11 @@ export function CakeBerryStorefront({
                 <a href="#track" className="hover:text-amber-300 transition">
                   {t.navTrack}
                 </a>
+              </li>
+              <li>
+                <Link href="/certificates" className="hover:text-amber-300 transition">
+                  {locale === "bn" ? "সার্টিফিকেট ও স্বীকৃতি" : "Certificates & Credentials"}
+                </Link>
               </li>
               <li>
                 <Link href="/admin" className="hover:text-amber-300 transition">
