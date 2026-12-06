@@ -16,7 +16,7 @@ export const CATEGORY_LABELS: Record<
   CategorySlug | "all",
   { bn: string; en: string }
 > = {
-  all: { bn: "সব আইটেম (৩১টি)", en: "All Items (31)" },
+  all: { bn: "সব আইটেম (31টি)", en: "All Items (31)" },
   "winter-cakes": { bn: "শীতের স্পেশাল কেক", en: "Winter Cakes" },
   "signature-cakes": { bn: "সিগনেচার ও কাস্টম কেক", en: "Signature Cakes" },
   pastry: { bn: "পেস্ট্রি ও ডেজার্ট", en: "Pastry & Desserts" },
@@ -81,7 +81,7 @@ export const UI_TEXT: Record<
 > = {
   bn: {
     navHome: "হোম",
-    navMenu: "মেনু (৩১ আইটেম)",
+    navMenu: "মেনু (31 আইটেম)",
     navAgent: "AI অ্যাসিস্ট্যান্ট",
     navAdmin: "মালিক প্যানেল",
     navTrack: "অর্ডার ট্র্যাক",
@@ -89,7 +89,7 @@ export const UI_TEXT: Record<
     heroTitle: "প্রতিটি কামড়ে মিষ্টি ভালোবাসা",
     heroSubtitle:
       "শীতের খেজুর গুড়ের কেক, ফ্রেশ পেস্ট্রি, গরম মচমচে সিঙ্গারা-সমুচা ও ঘরোয়া ফুড প্রসেসিং আইটেম — সরাসরি আপনার দরজায় ক্যাশ অন ডেলিভারিতে।",
-    ctaOrderNow: "৩১টি আইটেম দেখুন",
+    ctaOrderNow: "31টি আইটেম দেখুন",
     ctaAskAgent: "AI কেক অ্যাসিস্ট্যান্ট",
     fbBannerTitle: "ফেসবুক পেজ থেকে বিশেষ স্বাগতম!",
     fbBannerSubtitle:

@@ -10,7 +10,6 @@ import {
   Home,
   LayoutDashboard,
   Minus,
-  PackageSearch,
   Plus,
   Search,
   ShoppingBag,
@@ -23,12 +22,12 @@ import {
 import {
   BRAND_INFO,
   CATEGORY_LABELS,
-  ORDER_STATUS_LABELS,
   UI_TEXT,
 } from "@/lib/i18n";
 import type { CategorySlug, Locale, Order, Product } from "@/lib/types";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { HeroCarousel } from "./HeroCarousel";
+import { OrderTrackingPanel } from "./OrderTrackingPanel";
 
 interface CartItem {
   product: Product;
@@ -64,11 +63,6 @@ export function CakeBerryStorefront({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
-
-  // Order tracking state
-  const [trackInput, setTrackInput] = useState("");
-  const [trackedOrders, setTrackedOrders] = useState<Order[] | null>(null);
-  const [trackingLoading, setTrackingLoading] = useState(false);
 
   const t = UI_TEXT[locale];
 
@@ -223,21 +217,6 @@ export function CakeBerryStorefront({
     }
   }
 
-  async function handleTrackOrder(e: React.FormEvent) {
-    e.preventDefault();
-    if (!trackInput.trim()) return;
-    setTrackingLoading(true);
-    try {
-      const res = await fetch(
-        `/api/orders?q=${encodeURIComponent(trackInput.trim())}`
-      );
-      const data = await res.json();
-      setTrackedOrders((data.orders ?? []) as Order[]);
-    } finally {
-      setTrackingLoading(false);
-    }
-  }
-
   const categoryKeys: Array<CategorySlug | "all"> = [
     "all",
     "winter-cakes",
@@ -273,7 +252,7 @@ export function CakeBerryStorefront({
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-4 text-xs font-medium text-[#2d1810]">
+          <nav className="hidden md:flex items-center gap-5 text-sm font-semibold text-[#2d1810]">
             <a href="#menu" className="hover:text-[#9f1239]">
               {t.navMenu}
             </a>
@@ -368,7 +347,7 @@ export function CakeBerryStorefront({
               <span className="text-amber-300">•</span>
               <span>
                 {locale === "bn"
-                  ? "📘 ফেসবুক পেজ (CakeBerry.Official.BD) থেকে ৩১টি আইটেম অর্ডার করুন"
+                  ? "📘 ফেসবুক পেজ (CakeBerry.Official.BD) থেকে 31টি আইটেম অর্ডার করুন"
                   : "📘 Order all 31 homemade items via CakeBerry.Official.BD"}
               </span>
               <span className="text-amber-300">•</span>
@@ -465,7 +444,7 @@ export function CakeBerryStorefront({
               </span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 border border-[#f1e4d8]">
                 <Globe className="h-3 w-3 text-blue-600" />
-                {locale === "bn" ? "৩১টি ফ্রেশ আইটেম" : "31 Homemade Items"}
+                {locale === "bn" ? "31টি ফ্রেশ আইটেম" : "31 Homemade Items"}
               </span>
             </div>
           </div>
@@ -519,7 +498,7 @@ export function CakeBerryStorefront({
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#2d1810]">
               {locale === "bn"
-                ? "CakeBerry-এর ৩১টি স্পেশাল আইটেম"
+                ? "Cake Berry-এর 31টি স্পেশাল আইটেম"
                 : "CakeBerry 31-Item Signature Menu"}
             </h2>
             <p className="text-xs sm:text-sm text-[#6b5349]">
@@ -678,67 +657,10 @@ export function CakeBerryStorefront({
         </div>
 
         <div id="track" className="lg:col-span-5 space-y-6">
-          <div className="rounded-3xl border border-[#f1e4d8] bg-white p-5 cb-card-shadow">
-            <div className="mb-3 flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-900">
-                <PackageSearch className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-[#2d1810]">{t.trackTitle}</h3>
-                <p className="text-xs text-[#6b5349]">
-                  {locale === "bn"
-                    ? "অর্ডার কোড বা ফোন নম্বর দিয়ে লাইভ অবস্থা দেখুন"
-                    : "Check live order status using Order Code or Phone"}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleTrackOrder} className="flex gap-2">
-              <input
-                type="text"
-                value={trackInput}
-                onChange={(e) => setTrackInput(e.target.value)}
-                placeholder={t.trackPlaceholder}
-                className="flex-1 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] px-4 py-2.5 text-sm outline-none focus:border-[#9f1239]"
-              />
-              <button
-                type="submit"
-                disabled={trackingLoading}
-                className="rounded-2xl bg-[#2d1810] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#4a2b1f]"
-              >
-                {t.trackButton}
-              </button>
-            </form>
-
-            {trackedOrders && (
-              <div className="mt-4 space-y-2.5">
-                {trackedOrders.length === 0 ? (
-                  <p className="text-xs text-[#6b5349]">
-                    {locale === "bn"
-                      ? "কোনো অর্ডার পাওয়া যায়নি।"
-                      : "No matching orders found."}
-                  </p>
-                ) : (
-                  trackedOrders.map((ord) => (
-                    <div
-                      key={ord.id}
-                      className="rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between font-bold text-[#2d1810]">
-                        <span>{ord.orderCode}</span>
-                        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[#9f1239]">
-                          {ORDER_STATUS_LABELS[ord.status][locale]}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-[#6b5349]">
-                        {ord.customerName} • ৳{ord.totalBdt} ({ord.paymentMethod})
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+          <OrderTrackingPanel
+            locale={locale}
+            autoTrackCode={placedOrder?.orderCode}
+          />
 
           {/* Facebook & Mobile App Info Box */}
           <div className="rounded-3xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5">
@@ -808,7 +730,7 @@ export function CakeBerryStorefront({
           {/* Menu Categories */}
           <div className="space-y-2.5 text-xs">
             <h4 className="text-sm font-bold text-white">
-              {locale === "bn" ? "মেনু ক্যাটাগরি (৩১ আইটেম)" : "Menu Categories (31 Items)"}
+              {locale === "bn" ? "মেনু ক্যাটাগরি (31 আইটেম)" : "Menu Categories (31 Items)"}
             </h4>
             <ul className="space-y-1.5 text-[#e7d3c1]">
               <li>
@@ -973,6 +895,18 @@ export function CakeBerryStorefront({
                       {t.total}: ৳{placedOrder.totalBdt} (COD)
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCartOpen(false);
+                      document
+                        .getElementById("track")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="mt-3 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                  >
+                    {locale === "bn" ? "লাইভ অর্ডার ট্র্যাক করুন →" : "Track Order Live →"}
+                  </button>
                 </div>
               )}
 

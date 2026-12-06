@@ -25,7 +25,7 @@ import type { CategorySlug, Locale, Order, Product } from "./src/types";
 type TabName = "menu" | "cart" | "agent" | "track";
 
 const CATEGORY_TITLES: Record<CategorySlug | "all", { bn: string; en: string }> = {
-  all: { bn: "সব (৩১)", en: "All (31)" },
+  all: { bn: "সব (31)", en: "All (31)" },
   "winter-cakes": { bn: "শীতের কেক", en: "Winter Cakes" },
   "signature-cakes": { bn: "সিগনেচার কেক", en: "Signature" },
   pastry: { bn: "পেস্ট্রি", en: "Pastry" },
@@ -412,7 +412,7 @@ export default function App() {
         )}
 
         {tab === "track" && (
-          <View>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
             <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
               <TextInput
                 value={trackQuery}
@@ -426,19 +426,64 @@ export default function App() {
                 </Text>
               </Pressable>
             </View>
-            {tracked.map((o) => (
-              <View key={o.id} style={styles.card}>
-                <View>
-                  <Text style={styles.cardTitle}>
-                    {o.orderCode} • {o.status}
+            {tracked.map((o) => {
+              const steps = [
+                { key: "pending", bn: "অর্ডার গ্রহণ", en: "Placed" },
+                { key: "confirmed", bn: "নিশ্চিত", en: "Confirmed" },
+                { key: "preparing", bn: "তৈরি হচ্ছে", en: "Preparing" },
+                { key: "out_for_delivery", bn: "পথে আছে", en: "On Way" },
+                { key: "delivered", bn: "সম্পন্ন", en: "Delivered" },
+              ];
+              const activeIdx = steps.findIndex((s) => s.key === o.status);
+              return (
+                <View key={o.id} style={[styles.card, { flexDirection: "column", alignItems: "stretch" }]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={styles.cardTitle}>
+                      {o.orderCode} • {o.customerName}
+                    </Text>
+                    <Text style={styles.cardPrice}>
+                      ৳{o.totalBdt} ({o.paymentMethod})
+                    </Text>
+                  </View>
+                  <Text style={styles.cardDesc}>
+                    {o.area}{o.address ? ` — ${o.address}` : ""} • {o.phone}
                   </Text>
-                  <Text style={styles.cardPrice}>
-                    ৳{o.totalBdt} ({o.paymentMethod}) • {o.area}
-                  </Text>
+
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#f1e4d8" }}>
+                    {steps.map((st, idx) => {
+                      const done = idx <= activeIdx && o.status !== "cancelled";
+                      return (
+                        <View key={st.key} style={{ alignItems: "center", flex: 1 }}>
+                          <View
+                            style={{
+                              width: 12,
+                              height: 12,
+                              borderRadius: 6,
+                              backgroundColor: done ? "#9f1239" : "#e7d3c1",
+                              marginBottom: 4,
+                            }}
+                          />
+                          <Text style={{ fontSize: 9, fontWeight: done ? "700" : "500", color: done ? "#9f1239" : "#6b5349" }}>
+                            {locale === "bn" ? st.bn : st.en}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  {o.items && o.items.length > 0 && (
+                    <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#f1e4d8" }}>
+                      {o.items.map((it, i) => (
+                        <Text key={`${it.productId}-${i}`} style={styles.cardDesc}>
+                          • {it.quantity}× {locale === "bn" ? it.nameBn : it.nameEn} — ৳{it.lineTotalBdt}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                 </View>
-              </View>
-            ))}
-          </View>
+              );
+            })}
+          </ScrollView>
         )}
       </View>
 

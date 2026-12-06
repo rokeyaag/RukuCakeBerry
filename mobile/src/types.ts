@@ -24,15 +24,29 @@ export interface Product {
   accentColor: string;
 }
 
+export interface OrderItem {
+  productId: string;
+  nameBn: string;
+  nameEn: string;
+  quantity: number;
+  unitPriceBdt: number;
+  lineTotalBdt: number;
+}
+
 export interface Order {
   id: string;
   orderCode: string;
   customerName: string;
   phone: string;
   area: string;
+  address?: string;
   status: string;
+  subtotalBdt?: number;
+  deliveryFeeBdt?: number;
   totalBdt: number;
   paymentMethod: "COD";
+  items?: OrderItem[];
+  createdAt?: string;
 }
 
 export interface AgentResponse {

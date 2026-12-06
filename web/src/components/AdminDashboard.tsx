@@ -159,7 +159,7 @@ export function AdminDashboard() {
               </h1>
               <p className="text-xs text-[#6b5349]">
                 {locale === "bn"
-                  ? "অর্ডার ম্যানেজমেন্ট • ফেসবুক বুস্ট ও ট্র্যাফিক • অটোমেশন লগ • ৩১ আইটেম স্টক"
+                  ? "অর্ডার ম্যানেজমেন্ট • ফেসবুক বুস্ট ও ট্র্যাফিক • অটোমেশন লগ • 31 আইটেম স্টক"
                   : "COD Orders • Facebook Page Boosts • Automation Workflows • 31-Item Inventory"}
               </p>
             </div>
@@ -509,7 +509,7 @@ export function AdminDashboard() {
         <section className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
           <h2 className="mb-4 text-lg font-bold text-[#2d1810]">
             {locale === "bn"
-              ? `৩১টি প্রোডাক্ট ইনভেন্টরি (${products.length} টি)`
+              ? `31টি প্রোডাক্ট ইনভেন্টরি (${products.length} টি)`
               : `31-Item Catalog & Stock Manager (${products.length})`}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
