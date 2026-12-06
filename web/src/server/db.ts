@@ -18,8 +18,10 @@ import type {
 } from "../lib/types";
 import { SEED_PRODUCTS } from "./catalog-seed";
 
-let dbInstance: DatabaseSync | null = null;
-let currentDbPath: string | null = null;
+const globalForDb = globalThis as typeof globalThis & {
+  __rukucakeberryDb?: DatabaseSync | null;
+  __rukucakeberryDbPath?: string | null;
+};
 
 function resolveDbPath(): string {
   if (process.env.CAKEBERRY_DB_PATH) {
@@ -30,30 +32,49 @@ function resolveDbPath(): string {
 
 export function getDb(): DatabaseSync {
   const targetPath = resolveDbPath();
-  if (dbInstance && currentDbPath === targetPath) {
-    return dbInstance;
+  if (
+    globalForDb.__rukucakeberryDb &&
+    globalForDb.__rukucakeberryDbPath === targetPath
+  ) {
+    return globalForDb.__rukucakeberryDb;
   }
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
+  if (globalForDb.__rukucakeberryDb) {
+    try {
+      globalForDb.__rukucakeberryDb.close();
+    } catch {
+      // ignore close errors on stale handle
+    }
+    globalForDb.__rukucakeberryDb = null;
   }
   if (targetPath !== ":memory:") {
     mkdirSync(path.dirname(targetPath), { recursive: true });
   }
   const db = new DatabaseSync(targetPath);
-  db.exec("PRAGMA journal_mode = WAL;");
+  try {
+    db.exec("PRAGMA busy_timeout = 5000;");
+    if (targetPath !== ":memory:") {
+      // Avoid Windows WAL/SHM disk I/O lock errors (errcode 8714) across dev route bundles
+      db.exec("PRAGMA journal_mode = DELETE;");
+    }
+  } catch {
+    // Fallback cleanly if filesystem locks prevent pragma update
+  }
   initSchema(db);
   seedInitialData(db);
-  dbInstance = db;
-  currentDbPath = targetPath;
+  globalForDb.__rukucakeberryDb = db;
+  globalForDb.__rukucakeberryDbPath = targetPath;
   return db;
 }
 
 export function resetDbForTests(): void {
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
-    currentDbPath = null;
+  if (globalForDb.__rukucakeberryDb) {
+    try {
+      globalForDb.__rukucakeberryDb.close();
+    } catch {
+      // ignore close errors during test reset
+    }
+    globalForDb.__rukucakeberryDb = null;
+    globalForDb.__rukucakeberryDbPath = null;
   }
 }
 
