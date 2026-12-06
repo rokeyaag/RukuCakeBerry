@@ -171,3 +171,25 @@ export interface FacebookAutoPostResult {
   utmUrl: string;
   toolsUsed: AgentToolTrace[];
 }
+
+export type CertificateCategory =
+  | "food-safety"
+  | "training"
+  | "business-license"
+  | "award";
+
+export interface Certificate {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  issuerBn: string;
+  issuerEn: string;
+  certificateNo: string;
+  issuedDate: string;
+  category: CertificateCategory;
+  descriptionBn: string;
+  descriptionEn: string;
+  imageUrl?: string | null;
+  verified: boolean;
+  createdAt: string;
+}

@@ -8,12 +8,15 @@ import {
 } from "../automation";
 import {
   addProductReview,
+  createCertificate,
   createOrder,
   createProduct,
+  deleteCertificate,
   getFacebookConfig,
   getOrderByCodeOrId,
   getProductById,
   listAutomationLogs,
+  listCertificates,
   listProductReviews,
   listProducts,
   resetDbForTests,
@@ -159,5 +162,19 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     assert.equal(cfg.configured, true);
     assert.equal(cfg.pageId, "123456789");
     assert.equal(cfg.publicBaseUrl, "https://www.rukucakeberry.com");
+
+    const cert = createCertificate({
+      titleBn: "ফুড সেফটি ও হাইজিন প্রশিক্ষণ সনদ",
+      titleEn: "Food Safety & Hygiene Certificate",
+      issuerBn: "বিসিক বাংলাদেশ",
+      issuerEn: "BSCIC Bangladesh",
+      certificateNo: "BSCIC-2026-01",
+      issuedDate: "2026",
+      category: "food-safety",
+    });
+    assert.equal(listCertificates().length, 1);
+    assert.equal(listCertificates()[0].certificateNo, "BSCIC-2026-01");
+    assert.equal(deleteCertificate(cert.id), true);
+    assert.equal(listCertificates().length, 0);
   });
 });

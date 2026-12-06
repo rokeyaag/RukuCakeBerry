@@ -5,6 +5,8 @@ import { BRAND_INFO } from "../lib/i18n";
 import type {
   AutomationLog,
   CategorySlug,
+  Certificate,
+  CertificateCategory,
   FacebookCampaign,
   FacebookIntegrationConfig,
   Order,
@@ -142,6 +144,22 @@ function initSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS app_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS certificates (
+      id TEXT PRIMARY KEY,
+      title_bn TEXT NOT NULL,
+      title_en TEXT NOT NULL,
+      issuer_bn TEXT NOT NULL,
+      issuer_en TEXT NOT NULL,
+      certificate_no TEXT NOT NULL DEFAULT '',
+      issued_date TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'training',
+      description_bn TEXT NOT NULL DEFAULT '',
+      description_en TEXT NOT NULL DEFAULT '',
+      image_url TEXT,
+      verified INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
     );
   `);
 
@@ -961,4 +979,92 @@ export function saveFacebookConfig(input: {
     upsert.run("public_base_url", input.publicBaseUrl.trim() || "https://www.rukucakeberry.com");
   }
   return getFacebookConfig();
+}
+
+function mapCertificateRow(row: Record<string, unknown>): Certificate {
+  return {
+    id: String(row.id),
+    titleBn: String(row.title_bn),
+    titleEn: String(row.title_en),
+    issuerBn: String(row.issuer_bn),
+    issuerEn: String(row.issuer_en),
+    certificateNo: String(row.certificate_no ?? ""),
+    issuedDate: String(row.issued_date ?? ""),
+    category: String(row.category ?? "training") as CertificateCategory,
+    descriptionBn: String(row.description_bn ?? ""),
+    descriptionEn: String(row.description_en ?? ""),
+    imageUrl: row.image_url ? String(row.image_url) : null,
+    verified: Boolean(row.verified),
+    createdAt: String(row.created_at),
+  };
+}
+
+export function listCertificates(): Certificate[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM certificates ORDER BY created_at DESC")
+    .all() as Array<Record<string, unknown>>;
+  return rows.map(mapCertificateRow);
+}
+
+export function createCertificate(input: {
+  titleBn: string;
+  titleEn?: string;
+  issuerBn: string;
+  issuerEn?: string;
+  certificateNo?: string;
+  issuedDate?: string;
+  category?: CertificateCategory;
+  descriptionBn?: string;
+  descriptionEn?: string;
+  imageUrl?: string | null;
+  verified?: boolean;
+}): Certificate {
+  const db = getDb();
+  const id = `cert-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+  const createdAt = new Date().toISOString();
+  const titleBn = input.titleBn.trim();
+  const titleEn = input.titleEn?.trim() || titleBn;
+  const issuerBn = input.issuerBn.trim();
+  const issuerEn = input.issuerEn?.trim() || issuerBn;
+  const certificateNo = input.certificateNo?.trim() ?? "";
+  const issuedDate = input.issuedDate?.trim() ?? "";
+  const category = input.category ?? "training";
+  const descriptionBn = input.descriptionBn?.trim() ?? "";
+  const descriptionEn = input.descriptionEn?.trim() || descriptionBn;
+  const imageUrl = input.imageUrl ?? null;
+  const verified = input.verified ?? true ? 1 : 0;
+
+  db.prepare(
+    `INSERT INTO certificates (
+      id, title_bn, title_en, issuer_bn, issuer_en, certificate_no, issued_date,
+      category, description_bn, description_en, image_url, verified, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    titleBn,
+    titleEn,
+    issuerBn,
+    issuerEn,
+    certificateNo,
+    issuedDate,
+    category,
+    descriptionBn,
+    descriptionEn,
+    imageUrl,
+    verified,
+    createdAt
+  );
+
+  const row = db.prepare("SELECT * FROM certificates WHERE id = ?").get(id) as Record<
+    string,
+    unknown
+  >;
+  return mapCertificateRow(row);
+}
+
+export function deleteCertificate(id: string): boolean {
+  const db = getDb();
+  const res = db.prepare("DELETE FROM certificates WHERE id = ?").run(id);
+  return Number(res.changes) > 0;
 }
