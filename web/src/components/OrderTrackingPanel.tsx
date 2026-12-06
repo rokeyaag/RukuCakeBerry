@@ -31,8 +31,8 @@ const TIMELINE_STEPS: Array<{
     status: "pending",
     labelBn: "অর্ডার গ্রহণ",
     labelEn: "Order Placed",
-    descBn: "আপনার অর্ডারটি Cake Berry কিচেনে পৌঁছেছে",
-    descEn: "Received by Cake Berry kitchen",
+    descBn: "আপনার অর্ডারটি RukuCakeBerry কিচেনে পৌঁছেছে",
+    descEn: "Received by RukuCakeBerry kitchen",
     icon: ClipboardList,
   },
   {
@@ -100,8 +100,8 @@ function getEtaBanner(status: OrderStatus, locale: Locale): string {
         : "Rider on the way! Arriving in ~10–20 mins";
     case "delivered":
       return locale === "bn"
-        ? "Cake Berry-এর সাথে থাকার জন্য ধন্যবাদ! প্রতিটি কামড়ে মিষ্টি ভালোবাসা।"
-        : "Thank you for ordering from Cake Berry! Sweet love in every bite.";
+        ? "RukuCakeBerry-এর সাথে থাকার জন্য ধন্যবাদ! প্রতিটি কামড়ে মিষ্টি ভালোবাসা।"
+        : "Thank you for ordering from RukuCakeBerry! Sweet love in every bite.";
     case "cancelled":
       return locale === "bn"
         ? "এই অর্ডারটি বাতিল করা হয়েছে।"

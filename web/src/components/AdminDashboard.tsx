@@ -171,7 +171,7 @@ export function AdminDashboard() {
             </Link>
             <img
               src="/cakeberry-logo.jpg?v=2"
-              alt="CakeBerry Logo"
+              alt="RukuCakeBerry Logo"
               className="h-16 w-16 shrink-0 rounded-full object-cover shadow-md"
             />
             <div>
@@ -282,7 +282,7 @@ export function AdminDashboard() {
                 <p className="text-xs text-[#6b5349]">
                   {locale === "bn"
                     ? "পোস্ট ও বুস্ট লিংক তৈরি করুন — কাস্টমার ক্লিক করলেই সরাসরি ওয়েবপেজে আসবে এবং ক্লিক/অর্ডার ট্র্যাক হবে"
-                    : "Generate bilingual FB posts with UTM links that funnel customers straight to CakeBerry and track conversions"}
+                    : "Generate bilingual FB posts with UTM links that funnel customers straight to RukuCakeBerry and track conversions"}
                 </p>
               </div>
             </div>

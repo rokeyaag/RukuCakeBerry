@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Cake Berry",
-    "slug": "cakeberry-mobile",
+    "name": "RukuCakeBerry",
+    "slug": "rukucakeberry-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.jpg",
-    "scheme": "cakeberry",
+    "scheme": "rukucakeberry",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/icon.jpg",
@@ -14,10 +14,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.cakeberry.bd"
+      "bundleIdentifier": "com.rukucakeberry.bd"
     },
     "android": {
-      "package": "com.cakeberry.bd",
+      "package": "com.rukucakeberry.bd",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.jpg",
         "backgroundColor": "#fffbf5"

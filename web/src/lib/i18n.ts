@@ -1,7 +1,9 @@
 import type { CategorySlug, Locale, OrderStatus } from "./types";
 
 export const BRAND_INFO = {
-  name: "Cake Berry",
+  name: "RukuCakeBerry",
+  websiteDomain: "www.rukucakeberry.com",
+  websiteUrl: "https://www.rukucakeberry.com",
   ownerBn: "রোকেয়া বেগম",
   ownerEn: "Rokeya Begum",
   sloganBn: "প্রতিটি কামড়ে মিষ্টি ভালোবাসা",
@@ -9,7 +11,7 @@ export const BRAND_INFO = {
   sloganEn: "Sweet love in every bite",
   deliveryFeeBdt: 60,
   freeDeliveryThresholdBdt: 1200,
-  facebookPageHandle: "CakeBerry.Official.BD",
+  facebookPageHandle: "RukuCakeBerry",
 };
 
 export const CATEGORY_LABELS: Record<
@@ -93,7 +95,7 @@ export const UI_TEXT: Record<
     ctaAskAgent: "AI কেক অ্যাসিস্ট্যান্ট",
     fbBannerTitle: "ফেসবুক পেজ থেকে বিশেষ স্বাগতম!",
     fbBannerSubtitle:
-      "CakeBerry ফেসবুক ক্যাম্পেইন থেকে আসায় পাচ্ছেন ১,২০০৳+ অর্ডারে ফ্রি ডেলিভারি।",
+      "RukuCakeBerry ফেসবুক ক্যাম্পেইন থেকে আসায় পাচ্ছেন ১,২০০৳+ অর্ডারে ফ্রি ডেলিভারি।",
     searchPlaceholder: "কেক, পেস্ট্রি, সিঙ্গারা, সমুচা বা গুড় খুঁজুন...",
     winterOnly: "শীতের স্পেশাল",
     addToCart: "অর্ডার করুন",
@@ -117,7 +119,7 @@ export const UI_TEXT: Record<
     trackTitle: "অর্ডার স্ট্যাটাস দেখুন",
     trackPlaceholder: "অর্ডার কোড (যেমন CB-1001) বা ফোন নম্বর লিখুন",
     trackButton: "খুঁজুন",
-    agentTitle: "CakeBerry স্মার্ট AI অ্যাসিস্ট্যান্ট",
+    agentTitle: "RukuCakeBerry স্মার্ট AI অ্যাসিস্ট্যান্ট",
     agentSubtitle:
       "বাংলা, বাংলিশ বা ইংরেজিতে জিজ্ঞেস করুন — কাস্টম কেক দাম, শীতের আইটেম সাজেশন বা অর্ডার ট্র্যাকিং!",
     agentPlaceholder: "লিখুন: শীতের কেক কি কি আছে? / 2 pound chocolate cake koto?",
@@ -136,8 +138,8 @@ export const UI_TEXT: Record<
     heroSubtitle:
       "Fresh winter cakes, soft pastries, crispy hot singara & somocha, and homemade food-processing staples — delivered to your doorstep with Cash on Delivery.",
     ctaOrderNow: "Explore 31 Items",
-    ctaAskAgent: "Ask CakeBerry AI",
-    fbBannerTitle: "Welcome from our CakeBerry Facebook Page!",
+    ctaAskAgent: "Ask RukuCakeBerry AI",
+    fbBannerTitle: "Welcome from our RukuCakeBerry Facebook Page!",
     fbBannerSubtitle:
       "Facebook visitors enjoy FREE delivery on orders over ৳1,200.",
     searchPlaceholder: "Search winter cake, pastry, singara, somocha...",
@@ -145,7 +147,7 @@ export const UI_TEXT: Record<
     addToCart: "Order Now",
     outOfStock: "Out of Stock",
     cartTitle: "Your Order Cart",
-    emptyCart: "Your cart is empty. Add your favorite CakeBerry treats!",
+    emptyCart: "Your cart is empty. Add your favorite RukuCakeBerry treats!",
     subtotal: "Subtotal",
     deliveryFee: "Delivery Fee",
     freeDeliveryNote: "Free delivery on orders ৳1,200+",
@@ -163,12 +165,12 @@ export const UI_TEXT: Record<
     trackTitle: "Track Your Order",
     trackPlaceholder: "Enter Order Code (e.g. CB-1001) or Phone",
     trackButton: "Track",
-    agentTitle: "CakeBerry Agentic AI Concierge",
+    agentTitle: "RukuCakeBerry Agentic AI Concierge",
     agentSubtitle:
       "Ask in Bangla, Banglish, or English — winter specials, custom cake quotes, snack combos, or order tracking!",
     agentPlaceholder: "Ask: siter cake ki ache? / Suggest combo under 800 BDT",
     agentSend: "Send",
-    installPwaHint: "Tap 'Add to Home screen' in your browser to install CakeBerry as a mobile app.",
+    installPwaHint: "Tap 'Add to Home screen' in your browser to install RukuCakeBerry as a mobile app.",
     mobileAppBadge: "Connected Web + PWA + Mobile App",
   },
 };

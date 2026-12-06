@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     const parsed = chatSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Please enter a message for CakeBerry AI." },
+        { error: "Please enter a message for RukuCakeBerry AI." },
         { status: 400 }
       );
     }

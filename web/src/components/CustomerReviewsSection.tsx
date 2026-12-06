@@ -91,8 +91,8 @@ export function CustomerReviewsSection({
               </h2>
               <p className="text-xs text-[#6b5349]">
                 {locale === "bn"
-                  ? "Cake Berry-এর স্বাদ ও মান সম্পর্কে কাস্টমারদের মতামত পড়ুন এবং আপনার রিভিউ দিন"
-                  : "Read verified customer feedback and share your review for any Cake Berry item"}
+                  ? "RukuCakeBerry-এর স্বাদ ও মান সম্পর্কে কাস্টমারদের মতামত পড়ুন এবং আপনার রিভিউ দিন"
+                  : "Read verified customer feedback and share your review for any RukuCakeBerry item"}
               </p>
             </div>
           </div>

@@ -17,9 +17,10 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Cake Berry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা | Rokeya Begum",
+  metadataBase: new URL("https://www.rukucakeberry.com"),
+  title: "RukuCakeBerry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা | www.rukucakeberry.com",
   description:
-    "Cake Berry by Rokeya Begum: Winter cakes, fresh pastry, hot singara & somocha, and homemade food processing items. Cash on Delivery across Web, PWA, Mobile App, and Facebook Page.",
+    "RukuCakeBerry (www.rukucakeberry.com) by Rokeya Begum: Winter cakes, fresh pastry, hot singara & somocha, and homemade food processing items. Cash on Delivery across Web, PWA, Mobile App, and Facebook Page.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/cakeberry-logo.jpg?v=2",
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Cake Berry",
+    title: "RukuCakeBerry",
   },
 };
 

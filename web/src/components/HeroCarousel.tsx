@@ -158,7 +158,7 @@ export function HeroCarousel({
 
   return (
     <section
-      aria-label="Featured CakeBerry Carousel"
+      aria-label="Featured RukuCakeBerry Carousel"
       className="border-b border-[#f1e4d8] bg-[#fffbf5]"
     >
       <div className="mx-auto max-w-7xl px-4 py-2">

@@ -5,7 +5,8 @@ export async function GET() {
   const products = listProducts({ includeInactive: true });
   return NextResponse.json({
     ok: true,
-    brand: "CakeBerry",
+    brand: "RukuCakeBerry",
+    website: "https://www.rukucakeberry.com",
     owner: "Rokeya Begum",
     totalCatalogItems: products.length,
     timestamp: new Date().toISOString(),

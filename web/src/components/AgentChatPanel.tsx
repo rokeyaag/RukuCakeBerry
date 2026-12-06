@@ -45,8 +45,8 @@ export function AgentChatPanel({
       role: "assistant",
       text:
         locale === "bn"
-          ? "আসসালামু আলাইকুম! আমি CakeBerry-এর AI অ্যাসিস্ট্যান্ট। শীতের কেক, পেস্ট্রি, সিঙ্গারা-সমুচা, কাস্টম কেকের দাম অথবা ফেসবুক পোস্ট — যেকোনো বিষয়ে জিজ্ঞেস করুন!"
-          : "Welcome to CakeBerry! Ask me about our 31 homemade items, winter cakes, custom cake pricing, snack combos, or order tracking.",
+          ? "আসসালামু আলাইকুম! আমি RukuCakeBerry-এর AI অ্যাসিস্ট্যান্ট। শীতের কেক, পেস্ট্রি, সিঙ্গারা-সমুচা, কাস্টম কেকের দাম অথবা ফেসবুক পোস্ট — যেকোনো বিষয়ে জিজ্ঞেস করুন!"
+          : "Welcome to RukuCakeBerry! Ask me about our 31 homemade items, winter cakes, custom cake pricing, snack combos, or order tracking.",
     },
   ]);
 
@@ -88,7 +88,7 @@ export function AgentChatPanel({
           text:
             locale === "bn"
               ? "দুঃখিত, এই মুহূর্তে সংযোগে সমস্যা হচ্ছে। আবার চেষ্টা করুন।"
-              : "Sorry, could not reach CakeBerry AI right now.",
+              : "Sorry, could not reach RukuCakeBerry AI right now.",
         },
       ]);
     } finally {

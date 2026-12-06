@@ -56,7 +56,7 @@ export function ProductUploadStudio({
   const [fbConfigured, setFbConfigured] = useState(false);
   const [pageId, setPageId] = useState("");
   const [pageAccessToken, setPageAccessToken] = useState("");
-  const [publicBaseUrl, setPublicBaseUrl] = useState("http://localhost:3000");
+  const [publicBaseUrl, setPublicBaseUrl] = useState("https://www.rukucakeberry.com");
   const [savingConfig, setSavingConfig] = useState(false);
   const [configSavedMsg, setConfigSavedMsg] = useState<string | null>(null);
 
@@ -463,7 +463,7 @@ export function ProductUploadStudio({
               type="text"
               value={publicBaseUrl}
               onChange={(e) => setPublicBaseUrl(e.target.value)}
-              placeholder="Website URL (e.g. https://cakeberry.com)"
+              placeholder="Website URL (e.g. https://www.rukucakeberry.com)"
               className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs outline-none"
             />
             <button

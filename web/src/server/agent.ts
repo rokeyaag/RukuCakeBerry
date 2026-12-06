@@ -82,7 +82,7 @@ function searchCatalogTool(query: string): {
     products: results,
     trace: {
       tool: "searchCatalog",
-      summary: `Matched ${results.length} item(s) from ${all.length} CakeBerry items`,
+      summary: `Matched ${results.length} item(s) from ${all.length} RukuCakeBerry items`,
     },
   };
 }
@@ -264,7 +264,7 @@ export async function runCakeBerryAgent(message: string): Promise<AgentChatRespo
       replyBn:
         "ফেসবুক পেজ ও বুস্ট ক্যাম্পেইনের জন্য রেডি পোস্ট ও UTM লিংক তৈরি করেছি! কাস্টমাররা লিংকে ক্লিক করলেই সরাসরি আমাদের ওয়েবসাইটে এসে ফ্রি ডেলিভারি অফার দেখতে পাবেন।",
       replyEn:
-        "Here is a ready-to-boost Facebook Page caption with a tracked UTM link that brings customers straight to your CakeBerry web store!",
+        "Here is a ready-to-boost Facebook Page caption with a tracked UTM link that brings customers straight to your RukuCakeBerry web store!",
       suggestedProducts: listProducts({ winterOnly: true }).slice(0, 3),
       fbPostDraft: fbRes.draft,
       toolsUsed,
@@ -277,8 +277,8 @@ export async function runCakeBerryAgent(message: string): Promise<AgentChatRespo
     toolsUsed.push(comboRes.trace);
     const total = comboRes.products.reduce((s, p) => s + p.priceBdt, 0);
     return {
-      replyBn: `আপনার জন্য দারুণ একটি CakeBerry কম্বো সাজিয়েছি (মোট ৳${total})! নিচের বাটনে চাপলেই সবগুলো কার্টে যোগ হয়ে যাবে।`,
-      replyEn: `I curated a fresh CakeBerry combo for you totaling ৳${total}! Tap below to add the items directly to your cart.`,
+      replyBn: `আপনার জন্য দারুণ একটি RukuCakeBerry কম্বো সাজিয়েছি (মোট ৳${total})! নিচের বাটনে চাপলেই সবগুলো কার্টে যোগ হয়ে যাবে।`,
+      replyEn: `I curated a fresh RukuCakeBerry combo for you totaling ৳${total}! Tap below to add the items directly to your cart.`,
       suggestedProducts: comboRes.products,
       quickCartItems: comboRes.quickCartItems,
       toolsUsed,
@@ -307,8 +307,8 @@ export async function runCakeBerryAgent(message: string): Promise<AgentChatRespo
     const namesBn = searchRes.products.map((p) => `${p.nameBn} (৳${p.priceBdt})`).join(", ");
     const namesEn = searchRes.products.map((p) => `${p.nameEn} (৳${p.priceBdt})`).join(", ");
     return {
-      replyBn: `CakeBerry-তে আপনার পছন্দের সাথে মিলে এমন আইটেমগুলো হলো: ${namesBn}। নিচে থেকে সরাসরি কার্টে যোগ করতে পারেন!`,
-      replyEn: `Here are matching CakeBerry items crafted by Rokeya Begum: ${namesEn}. You can add any of them to your cart right below!`,
+      replyBn: `RukuCakeBerry-তে আপনার পছন্দের সাথে মিলে এমন আইটেমগুলো হলো: ${namesBn}। নিচে থেকে সরাসরি কার্টে যোগ করতে পারেন!`,
+      replyEn: `Here are matching RukuCakeBerry items crafted by Rokeya Begum: ${namesEn}. You can add any of them to your cart right below!`,
       suggestedProducts: searchRes.products,
       quickCartItems: searchRes.products.slice(0, 2).map((p) => ({
         productId: p.id,
@@ -321,8 +321,8 @@ export async function runCakeBerryAgent(message: string): Promise<AgentChatRespo
   // 6. Default helpful concierge showcase
   const featured = listProducts().filter((p) => p.isFeatured).slice(0, 4);
   return {
-    replyBn: `স্বাগতম CakeBerry-তে ("${BRAND_INFO.sloganBn}")! আমাদের কাছে শীতের কেক, লবঙ্গ লতিকা, পেস্ট্রি, ডোনাট, গরম সিঙ্গারা-সমুচা ও ঘরোয়া ফুড প্রসেসিং সহ মোট ৩১টি আইটেম আছে। আপনি কি শীতের কেক, স্ন্যাকস নাকি কাস্টম কেকের দাম জানতে চান?`,
-    replyEn: `Welcome to CakeBerry ("${BRAND_INFO.sloganBanglish}")! We offer 31 homemade items including Winter Cakes, Lobongo Lotika, Pastries, Donuts, hot Singara & Somocha, and Food Processing packs. Would you like winter recommendations, a snack combo, or a custom cake quote?`,
+    replyBn: `স্বাগতম RukuCakeBerry-তে ("${BRAND_INFO.sloganBn}")! আমাদের কাছে শীতের কেক, লবঙ্গ লতিকা, পেস্ট্রি, ডোনাট, গরম সিঙ্গারা-সমুচা ও ঘরোয়া ফুড প্রসেসিং সহ মোট ৩১টি আইটেম আছে। আপনি কি শীতের কেক, স্ন্যাকস নাকি কাস্টম কেকের দাম জানতে চান?`,
+    replyEn: `Welcome to RukuCakeBerry ("${BRAND_INFO.sloganBanglish}")! We offer 31 homemade items including Winter Cakes, Lobongo Lotika, Pastries, Donuts, hot Singara & Somocha, and Food Processing packs. Would you like winter recommendations, a snack combo, or a custom cake quote?`,
     suggestedProducts: featured,
     toolsUsed,
   };

@@ -213,7 +213,7 @@ function seedInitialData(db: DatabaseSync): void {
       SET image_url = ?, name_bn = ?, name_en = ?, description_bn = ?, description_en = ?, slug = ?, accent_color = ?, tags_json = ?
       WHERE id = ?
     `);
-    const syncIds = new Set(["cb-01", "cb-02", "cb-03", "cb-04", "cb-05", "cb-06"]);
+    const syncIds = new Set(["cb-01", "cb-02", "cb-03", "cb-04", "cb-05", "cb-06", "cb-08"]);
     for (const p of SEED_PRODUCTS) {
       insertMissing.run(
         p.id,
@@ -322,9 +322,9 @@ function seedInitialData(db: DatabaseSync): void {
       "Winter Khejur Gur Cake Boost",
       "winter-khejur-gur-2026",
       "winter-cakes",
-      "শীতের সন্ধ্যায় গরম চা আর রোকেয়া বেগমের হাতে তৈরি খাঁটি খেজুর গুড়ের কেক! প্রতি কামড়ে পাবেন ঘরোয়া যত্ন — CakeBerry: প্রতিটি কামড়ে মিষ্টি ভালোবাসা। আজই ওয়েবসাইট থেকে ক্যাশ অন ডেলিভারিতে অর্ডার করুন!",
-      "Warm winter evenings deserve Rokeya Begum's authentic Khejur Gur Winter Cake! Baked fresh with pure date molasses. CakeBerry — Protiti kamore misty valobasa. Order Cash on Delivery directly on our website!",
-      "#CakeBerry #ProtitiKamoreMistyValobasa #WinterCake #KhejurGurCake #HomemadeBangladesh",
+      "শীতের সন্ধ্যায় গরম চা আর রোকেয়া বেগমের হাতে তৈরি খাঁটি খেজুর গুড়ের কেক! প্রতি কামড়ে পাবেন ঘরোয়া যত্ন — RukuCakeBerry: প্রতিটি কামড়ে মিষ্টি ভালোবাসা। আজই ওয়েবসাইট (www.rukucakeberry.com) থেকে ক্যাশ অন ডেলিভারিতে অর্ডার করুন!",
+      "Warm winter evenings deserve Rokeya Begum's authentic Khejur Gur Winter Cake! Baked fresh with pure date molasses. RukuCakeBerry — Protiti kamore misty valobasa. Order Cash on Delivery at www.rukucakeberry.com!",
+      "#RukuCakeBerry #ProtitiKamoreMistyValobasa #WinterCake #KhejurGurCake #HomemadeBangladesh",
       "/?utm_source=facebook&utm_medium=boost&utm_campaign=winter-khejur-gur-2026&category=winter-cakes",
       450,
       "active",
@@ -337,9 +337,9 @@ function seedInitialData(db: DatabaseSync): void {
       "Singara & Somocha Evening Combo",
       "evening-singara-somocha",
       "singara-somocha",
-      "বিকেলের আড্ডা জমে উঠুক গরম মচমচে কলিজা সিঙ্গারা, চিকেন সমুচা আর পেস্ট্রির সাথে! ফ্রেশ অথবা ফ্রোজেন প্যাক অর্ডার করুন CakeBerry ওয়েব ও মোবাইল অ্যাপ থেকে।",
-      "Make your evening tea time unforgettable with crispy Kolija Singara, Chicken Somocha, and fresh pastry slices from CakeBerry! Order fresh or frozen packs via Cash on Delivery.",
-      "#CakeBerry #Singara #Somocha #EveningSnacks #FoodProcessingBD",
+      "বিকেলের আড্ডা জমে উঠুক গরম মচমচে কলিজা সিঙ্গারা, চিকেন সমুচা আর পেস্ট্রির সাথে! ফ্রেশ অথবা ফ্রোজেন প্যাক অর্ডার করুন RukuCakeBerry (www.rukucakeberry.com) ওয়েব ও মোবাইল অ্যাপ থেকে।",
+      "Make your evening tea time unforgettable with crispy Kolija Singara, Chicken Somocha, and fresh pastry slices from RukuCakeBerry! Order fresh or frozen packs via Cash on Delivery at www.rukucakeberry.com.",
+      "#RukuCakeBerry #Singara #Somocha #EveningSnacks #FoodProcessingBD",
       "/?utm_source=facebook&utm_medium=page_post&utm_campaign=evening-singara-somocha&category=singara-somocha",
       300,
       "active",
@@ -347,6 +347,14 @@ function seedInitialData(db: DatabaseSync): void {
       14,
       now
     );
+  } else {
+    db.prepare(
+      `UPDATE facebook_campaigns
+       SET caption_bn = REPLACE(REPLACE(caption_bn, 'CakeBerry', 'RukuCakeBerry'), 'Cake Berry', 'RukuCakeBerry'),
+           caption_en = REPLACE(REPLACE(caption_en, 'CakeBerry', 'RukuCakeBerry'), 'Cake Berry', 'RukuCakeBerry'),
+           hashtags = REPLACE(hashtags, '#CakeBerry', '#RukuCakeBerry')
+       WHERE caption_bn LIKE '%CakeBerry%' OR caption_en LIKE '%CakeBerry%' OR hashtags LIKE '%#CakeBerry%'`
+    ).run();
   }
 }
 
@@ -927,7 +935,7 @@ export function getFacebookConfig(): FacebookIntegrationConfig {
   const publicBaseUrl = (
     map.get("public_base_url") ??
     process.env.NEXT_PUBLIC_SITE_URL ??
-    "http://localhost:3000"
+    "https://www.rukucakeberry.com"
   ).trim();
 
   return {
@@ -950,7 +958,7 @@ export function saveFacebookConfig(input: {
   upsert.run("fb_page_id", input.pageId.trim());
   upsert.run("fb_page_access_token", input.pageAccessToken.trim());
   if (input.publicBaseUrl !== undefined) {
-    upsert.run("public_base_url", input.publicBaseUrl.trim() || "http://localhost:3000");
+    upsert.run("public_base_url", input.publicBaseUrl.trim() || "https://www.rukucakeberry.com");
   }
   return getFacebookConfig();
 }

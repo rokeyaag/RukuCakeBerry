@@ -97,7 +97,7 @@ export default function App() {
       })
       .catch(() => {
         setErrorMsg(
-          `Start CakeBerry web backend (cd web && npm run dev) so mobile can connect to ${API_BASE_URL}`
+          `Start RukuCakeBerry web backend (cd web && npm run dev) so mobile can connect to ${API_BASE_URL}`
         );
       })
       .finally(() => setLoading(false));
@@ -229,7 +229,7 @@ export default function App() {
             <Animated.Text
               style={[styles.brand, { transform: [{ scale: brandPulse }] }]}
             >
-              Cake Berry
+              RukuCakeBerry
             </Animated.Text>
             <Text style={styles.slogan}>
               {locale === "bn"
@@ -446,7 +446,7 @@ export default function App() {
                 placeholder={
                   locale === "bn"
                     ? "শীতের কেক বা কম্বো জিজ্ঞেস করুন..."
-                    : "Ask CakeBerry AI..."
+                    : "Ask RukuCakeBerry AI..."
                 }
                 style={[styles.input, { flex: 1, marginBottom: 0 }]}
               />

@@ -60,7 +60,7 @@ function composeBilingualProductPost(
   ].join("\n");
 
   const hashtags = [
-    "#CakeBerry",
+    "#RukuCakeBerry",
     "#ProtitiKamoreMistyValobasa",
     "#RokeyaBegum",
     product.isWinterSpecial ? "#WinterSpecialBD" : "#HomemadeBakeryBD",
@@ -93,7 +93,7 @@ async function maybePolishWithLLM(
           {
             role: "system",
             content:
-              "You write warm, natural Bangladeshi Facebook Page bakery posts in Bengali for Cake Berry by Rokeya Begum. Keep the exact price, product name, and URL link intact.",
+              "You write warm, natural Bangladeshi Facebook Page bakery posts in Bengali for RukuCakeBerry (www.rukucakeberry.com) by Rokeya Begum. Keep the exact price, product name, and URL link intact.",
           },
           {
             role: "user",

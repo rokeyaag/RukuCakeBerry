@@ -99,7 +99,7 @@ const BASE_PRODUCTS: Omit<Product, "imageUrl" | "soldCount" | "rating" | "review
     prepMinutes: 45,
     artwork: "celebration-cake",
     accentColor: "#be123c",
-    tags: ["winter", "strawberry", "pink", "sprinkle", "cakeberry"],
+    tags: ["winter", "strawberry", "pink", "sprinkle", "rukucakeberry", "cakeberry"],
     active: true,
   },
   {
@@ -146,10 +146,10 @@ const BASE_PRODUCTS: Omit<Product, "imageUrl" | "soldCount" | "rating" | "review
   // 8-12: Signature & Custom Cakes
   {
     id: "cb-08",
-    slug: "cakeberry-red-velvet",
+    slug: "rukucakeberry-red-velvet",
     category: "signature-cakes",
-    nameBn: "কেকবেরি রেড ভেলভেট কেক",
-    nameEn: "CakeBerry Red Velvet Cream Cheese",
+    nameBn: "রুকু কেকবেরি রেড ভেলভেট কেক",
+    nameEn: "RukuCakeBerry Red Velvet Cream Cheese",
     descriptionBn: "রোকেয়া বেগমের সিগনেচার রেড ভেলভেট স্পঞ্জ সাথে আসল ক্রিম চিজ ফ্রস্টিং।",
     descriptionEn: "Rokeya Begum's signature velvety crimson sponge layered with silky cream cheese frosting.",
     priceBdt: 1250,

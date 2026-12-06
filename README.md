@@ -1,7 +1,8 @@
-# CakeBerry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা (Protiti kamore misty valobasa)
+# RukuCakeBerry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা (Protiti kamore misty valobasa)
 
 **Owner:** Rokeya Begum  
-**Brand:** CakeBerry (Bakery & Food Processing E-Commerce)  
+**Brand:** RukuCakeBerry (Bakery & Food Processing E-Commerce)  
+**Website:** https://www.rukucakeberry.com  
 **Architecture:** Unified 4-Pillar Platform (**Frontend Web + PWA & Mobile App**, **Backend API + SQLite**, **Agentic AI**, **Automation & Facebook Growth Engine**)
 
 ## What's Inside
@@ -19,8 +20,8 @@
    - **Installable PWA**: `manifest.webmanifest`, `public/sw.js`, `public/icon.svg`.
 
 2. **`mobile/` — Expo React Native Mobile App**
-   - Shares the same CakeBerry Backend API (`/api/products`, `/api/orders`, `/api/agent/chat`)
-   - Bilingual (`বাংলা` / `EN`) tabs: Menu (28 items), Cart & COD Checkout, CakeBerry AI Agent, and Order Tracking.
+   - Shares the same RukuCakeBerry Backend API (`/api/products`, `/api/orders`, `/api/agent/chat`)
+   - Bilingual (`বাংলা` / `EN`) tabs: Menu, Cart & COD Checkout, RukuCakeBerry AI Agent, and Order Tracking.
 
 ## Running Locally
 

@@ -297,7 +297,7 @@ export function CakeBerryStorefront({
           <div className="flex items-center gap-2.5">
             <img
               src="/cakeberry-logo.jpg?v=3"
-              alt="CakeBerry Logo"
+              alt="RukuCakeBerry Logo"
               className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover shadow-sm"
             />
             <div>
@@ -310,7 +310,7 @@ export function CakeBerryStorefront({
                 </span>
               </div>
               <p className="text-[10px] leading-tight text-[#6b5349]">
-                {locale === "bn" ? BRAND_INFO.sloganBn : BRAND_INFO.sloganBanglish}
+                {locale === "bn" ? BRAND_INFO.sloganBn : BRAND_INFO.sloganBanglish} • {BRAND_INFO.websiteDomain}
               </p>
             </div>
           </div>
@@ -389,8 +389,8 @@ export function CakeBerryStorefront({
             <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
               <span>
                 {locale === "bn"
-                  ? "🎂 Cake Berry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা (রোকেয়া বেগমের হাতে তৈরি)"
-                  : "🎂 Cake Berry — Protiti kamore misty valobasa (Crafted by Rokeya Begum)"}
+                  ? "🎂 RukuCakeBerry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা (www.rukucakeberry.com)"
+                  : "🎂 RukuCakeBerry — Protiti kamore misty valobasa (www.rukucakeberry.com)"}
               </span>
               <span className="text-amber-300">•</span>
               <span>
@@ -413,8 +413,8 @@ export function CakeBerryStorefront({
               <span className="text-amber-300">•</span>
               <span>
                 {locale === "bn"
-                  ? "📘 ফেসবুক পেজ (CakeBerry.Official.BD) থেকে 31টি আইটেম অর্ডার করুন"
-                  : "📘 Order all 31 homemade items via CakeBerry.Official.BD"}
+                  ? "📘 ফেসবুক পেজ (RukuCakeBerry) ও www.rukucakeberry.com থেকে 31টি আইটেম অর্ডার করুন"
+                  : "📘 Order all 31 homemade items via RukuCakeBerry & www.rukucakeberry.com"}
               </span>
               <span className="text-amber-300">•</span>
             </div>
@@ -455,7 +455,7 @@ export function CakeBerryStorefront({
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <img
                 src="/cakeberry-logo.jpg?v=3"
-                alt="CakeBerry Homemade Bakery & Foods"
+                alt="RukuCakeBerry Homemade Bakery & Foods"
                 className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-full object-cover shadow-md"
               />
               <div className="space-y-2">
@@ -564,8 +564,8 @@ export function CakeBerryStorefront({
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#2d1810]">
               {locale === "bn"
-                ? "Cake Berry-এর 31টি স্পেশাল আইটেম"
-                : "CakeBerry 31-Item Signature Menu"}
+                ? "RukuCakeBerry-এর 31টি স্পেশাল আইটেম"
+                : "RukuCakeBerry 31-Item Signature Menu"}
             </h2>
             <p className="text-xs sm:text-sm text-[#6b5349]">
               {locale === "bn"
@@ -808,7 +808,7 @@ export function CakeBerryStorefront({
             <div className="flex items-center gap-3">
               <img
                 src="/cakeberry-logo.jpg?v=3"
-                alt="CakeBerry Logo"
+                alt="RukuCakeBerry Logo"
                 className="h-12 w-12 rounded-full object-cover ring-2 ring-amber-300/60"
               />
               <div>
@@ -940,6 +940,17 @@ export function CakeBerryStorefront({
                   : `Delivery: ৳${BRAND_INFO.deliveryFeeBdt} (Free on ৳${BRAND_INFO.freeDeliveryThresholdBdt}+)`}
               </div>
               <div className="text-[11px] text-[#e7d3c1]">
+                🌐{" "}
+                <a
+                  href={BRAND_INFO.websiteUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-amber-200 hover:underline"
+                >
+                  {BRAND_INFO.websiteDomain}
+                </a>
+              </div>
+              <div className="text-[11px] text-[#e7d3c1]">
                 {locale === "bn"
                   ? "ওয়েবসাইট, PWA এবং Expo মোবাইল অ্যাপ একসাথে সংযুক্ত।"
                   : "Synced across Web, Installable PWA & Expo Mobile App."}
@@ -951,7 +962,7 @@ export function CakeBerryStorefront({
         <div className="border-t border-white/10 bg-[#21110b]">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] text-[#d6c2b4]">
             <span>
-              © {new Date().getFullYear()} {BRAND_INFO.name} —{" "}
+              © {new Date().getFullYear()} {BRAND_INFO.name} ({BRAND_INFO.websiteDomain}) —{" "}
               {locale === "bn" ? BRAND_INFO.ownerBn : BRAND_INFO.ownerEn}.{" "}
               {locale === "bn" ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}
             </span>

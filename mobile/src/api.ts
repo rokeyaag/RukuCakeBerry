@@ -30,7 +30,7 @@ export const API_BASE_URL = resolveApiBaseUrl();
 export async function fetchProducts(): Promise<Product[]> {
   const res = await fetch(`${API_BASE_URL}/api/products`);
   if (!res.ok) {
-    throw new Error("Could not load CakeBerry menu");
+    throw new Error("Could not load RukuCakeBerry menu");
   }
   const data = (await res.json()) as { products: Product[] };
   return data.products;

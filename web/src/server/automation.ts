@@ -41,8 +41,8 @@ export function triggerOrderCreatedAutomation(
   );
 
   // 2. Customer SMS / WhatsApp / Messenger COD Confirmation Draft
-  const smsBn = `CakeBerry (${BRAND_INFO.sloganBn}): ধন্যবাদ ${order.customerName}! আপনার অর্ডার ${order.orderCode} নিশ্চিত হয়েছে। মোট: ৳${order.totalBdt} (ক্যাশ অন ডেলিভারি)।`;
-  const smsEn = `CakeBerry: Thank you ${order.customerName}! Order ${order.orderCode} received. Total: BDT ${order.totalBdt} (Cash on Delivery).`;
+    const smsBn = `RukuCakeBerry (${BRAND_INFO.sloganBn}): ধন্যবাদ ${order.customerName}! আপনার অর্ডার ${order.orderCode} নিশ্চিত হয়েছে। মোট: ৳${order.totalBdt} (ক্যাশ অন ডেলিভারি)।`;
+  const smsEn = `RukuCakeBerry: Thank you ${order.customerName}! Order ${order.orderCode} received. Total: BDT ${order.totalBdt} (Cash on Delivery).`;
 
   logs.push(
     insertAutomationLog({
@@ -90,8 +90,8 @@ export function triggerOrderStatusAutomation(order: Order): AutomationLog {
       orderCode: order.orderCode,
       phone: order.phone,
       status: order.status,
-      messageBn: `CakeBerry আপডেট: আপনার অর্ডার ${order.orderCode} এখন "${label.bn}" পর্যায়ে আছে।`,
-      messageEn: `CakeBerry update: Your order ${order.orderCode} is now "${label.en}".`,
+      messageBn: `RukuCakeBerry আপডেট: আপনার অর্ডার ${order.orderCode} এখন "${label.bn}" পর্যায়ে আছে।`,
+      messageEn: `RukuCakeBerry update: Your order ${order.orderCode} is now "${label.en}".`,
     },
   });
 }
@@ -111,7 +111,7 @@ export function generateAndSaveFacebookCampaign(input: {
 
   const categoryInfo = CATEGORY_LABELS[input.targetCategory];
   const slugBase =
-    input.targetCategory === "all" ? "cakeberry-menu" : input.targetCategory;
+    input.targetCategory === "all" ? "rukucakeberry-menu" : input.targetCategory;
   const campaignSlug = `${slugBase}-${Date.now().toString().slice(-5)}`;
   const ctaUrl = `/?utm_source=facebook&utm_medium=boost&utm_campaign=${campaignSlug}&category=${input.targetCategory}`;
 
@@ -127,7 +127,7 @@ export function generateAndSaveFacebookCampaign(input: {
   const captionEn = `🎂 ${BRAND_INFO.name} — "${BRAND_INFO.sloganBanglish}" (${BRAND_INFO.sloganEn})\nFresh ${categoryInfo.en} crafted with care by ${BRAND_INFO.ownerEn}!\n${heroLineEn}\n✅ Cash on Delivery (COD) available\n👇 Tap to order directly from our web store:\n${ctaUrl}`;
 
   const hashtags =
-    "#CakeBerry #ProtitiKamoreMistyValobasa #RokeyaBegum #WinterCakeBD #Singara #Somocha #HomemadeFoodBD";
+    "#RukuCakeBerry #ProtitiKamoreMistyValobasa #RokeyaBegum #WinterCakeBD #Singara #Somocha #HomemadeFoodBD";
 
   const campaign = createFacebookCampaign({
     title: `${categoryInfo.en} Boost (${heroProduct?.nameEn ?? "Showcase"})`,

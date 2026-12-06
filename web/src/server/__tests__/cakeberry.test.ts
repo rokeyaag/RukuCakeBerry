@@ -153,10 +153,11 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     saveFacebookConfig({
       pageId: "123456789",
       pageAccessToken: "test-token",
-      publicBaseUrl: "https://cakeberry.example",
+      publicBaseUrl: "https://www.rukucakeberry.com",
     });
     const cfg = getFacebookConfig();
     assert.equal(cfg.configured, true);
     assert.equal(cfg.pageId, "123456789");
+    assert.equal(cfg.publicBaseUrl, "https://www.rukucakeberry.com");
   });
 });
