@@ -337,6 +337,46 @@ export function CakeBerryStorefront({
         </div>
       </header>
 
+      {/* Bilingual Announcement Marquee */}
+      <div className="cb-marquee-wrap overflow-hidden border-b border-[#7c112f] bg-[#9f1239] py-1.5 text-xs font-medium text-[#fffbf5]">
+        <div className="cb-marquee-track">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
+              <span>
+                {locale === "bn"
+                  ? "🎂 Cake Berry — প্রতিটি কামড়ে মিষ্টি ভালোবাসা (রোকেয়া বেগমের হাতে তৈরি)"
+                  : "🎂 Cake Berry — Protiti kamore misty valobasa (Crafted by Rokeya Begum)"}
+              </span>
+              <span className="text-amber-300">•</span>
+              <span>
+                {locale === "bn"
+                  ? "❄️ শীতের স্পেশাল কেক, লবঙ্গ লতিকা ও বাটার পাউন্ড কেক স্লাইস"
+                  : "❄️ Winter Cakes, Lobongo Lotika & Golden Pound Cake Slices"}
+              </span>
+              <span className="text-amber-300">•</span>
+              <span>
+                {locale === "bn"
+                  ? "🥟 গরম মচমচে আলু-কলিজা সিঙ্গারা, চিকেন-বিফ সমুচা ও হোমমেড ডোনাট"
+                  : "🥟 Crispy Singara, Chicken & Beef Somocha, Rolls & Homemade Donuts"}
+              </span>
+              <span className="text-amber-300">•</span>
+              <span>
+                {locale === "bn"
+                  ? "🚚 ক্যাশ অন ডেলিভারি (COD) • ১,২০০৳+ অর্ডারে ফ্রি ডেলিভারি"
+                  : "🚚 Cash on Delivery (COD) • Free Delivery on ৳1,200+ Orders"}
+              </span>
+              <span className="text-amber-300">•</span>
+              <span>
+                {locale === "bn"
+                  ? "📘 ফেসবুক পেজ (CakeBerry.Official.BD) থেকে ৩১টি আইটেম অর্ডার করুন"
+                  : "📘 Order all 31 homemade items via CakeBerry.Official.BD"}
+              </span>
+              <span className="text-amber-300">•</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Facebook Page Arrival Banner */}
       {fbContext.fromFacebook && (
         <div className="border-b border-blue-200 bg-gradient-to-r from-blue-600 to-indigo-700 text-white">

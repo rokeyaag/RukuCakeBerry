@@ -84,9 +84,29 @@ body {
   animation: cbBrandShimmer 4.5s ease-in-out infinite;
 }
 
+@keyframes cbMarqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.cb-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cbMarqueeScroll 32s linear infinite;
+}
+
+.cb-marquee-wrap:hover .cb-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cb-brand-animate,
-  .cb-brand-animate-light {
+  .cb-brand-animate-light,
+  .cb-marquee-track {
     animation: none;
   }
 }
