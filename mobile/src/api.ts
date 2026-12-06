@@ -79,3 +79,45 @@ export async function trackOrders(query: string): Promise<Order[]> {
   const data = (await res.json()) as { orders: Order[] };
   return data.orders;
 }
+
+export interface ProductReviewItem {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export async function fetchProductReviews(
+  productId: string
+): Promise<ProductReviewItem[]> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/reviews?productId=${encodeURIComponent(productId)}`
+  );
+  if (!res.ok) return [];
+  const data = (await res.json()) as { reviews: ProductReviewItem[] };
+  return data.reviews;
+}
+
+export async function submitProductReview(payload: {
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+}): Promise<{ review: ProductReviewItem; product: Product }> {
+  const res = await fetch(`${API_BASE_URL}/api/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json()) as {
+    review?: ProductReviewItem;
+    product?: Product;
+    error?: string;
+  };
+  if (!res.ok || !data.review || !data.product) {
+    throw new Error(data.error ?? "Review submission failed");
+  }
+  return { review: data.review, product: data.product };
+}

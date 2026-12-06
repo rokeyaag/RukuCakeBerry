@@ -28,6 +28,7 @@ import {
 } from "@/lib/i18n";
 import type { CategorySlug, Locale, Order, Product, ProductReview } from "@/lib/types";
 import { AgentChatPanel } from "./AgentChatPanel";
+import { CustomerReviewsSection } from "./CustomerReviewsSection";
 import { HeroCarousel } from "./HeroCarousel";
 import { OrderTrackingPanel } from "./OrderTrackingPanel";
 
@@ -317,6 +318,9 @@ export function CakeBerryStorefront({
           <nav className="hidden md:flex items-center gap-5 text-sm font-semibold text-[#2d1810]">
             <a href="#menu" className="hover:text-[#9f1239]">
               {t.navMenu}
+            </a>
+            <a href="#reviews" className="hover:text-[#9f1239]">
+              {locale === "bn" ? "রিভিউ" : "Reviews"}
             </a>
             <a href="#agent" className="hover:text-[#9f1239]">
               {t.navAgent}
@@ -664,8 +668,10 @@ export function CakeBerryStorefront({
                         <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
                         <span>{product.rating.toFixed(1)}</span>
                         <span className="text-amber-800/80">
-                          ({product.reviewCount}{" "}
-                          {locale === "bn" ? "রিভিউ" : "reviews"})
+                          ({product.reviewCount})
+                        </span>
+                        <span className="ml-0.5 underline decoration-amber-500/60">
+                          {locale === "bn" ? "রিভিউ দিন" : "Review"}
                         </span>
                       </button>
 
@@ -729,6 +735,17 @@ export function CakeBerryStorefront({
           })}
         </div>
       </section>
+
+      {/* Customer Reviews & Rating Section */}
+      <CustomerReviewsSection
+        locale={locale}
+        products={products}
+        onProductUpdated={(updated) =>
+          setProducts((prev) =>
+            prev.map((p) => (p.id === updated.id ? updated : p))
+          )
+        }
+      />
 
       {/* Agentic AI & Order Tracking Section */}
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-12">

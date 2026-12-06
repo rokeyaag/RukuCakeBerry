@@ -257,6 +257,49 @@ function seedInitialData(db: DatabaseSync): void {
     }
   }
 
+  const revCount = db
+    .prepare("SELECT COUNT(*) as cnt FROM product_reviews")
+    .get() as { cnt: number };
+  if (revCount.cnt === 0) {
+    const now = new Date().toISOString();
+    const insertRev = db.prepare(`
+      INSERT INTO product_reviews (id, product_id, reviewer_name, rating, comment, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    insertRev.run(
+      "rev_seed_1",
+      "cb-30",
+      "তাসনিম আক্তার",
+      5,
+      "লবঙ্গ লতিকা একেবারে ঘরোয়া স্বাদের আর দারুণ মচমচে! শীতের সন্ধ্যায় সবার খুব পছন্দ হয়েছে।",
+      now
+    );
+    insertRev.run(
+      "rev_seed_2",
+      "cb-29",
+      "Farhan Ahmed",
+      5,
+      "Soft butter pound cake slices with zero artificial taste. Goes great with evening tea!",
+      now
+    );
+    insertRev.run(
+      "rev_seed_3",
+      "cb-19",
+      "সাবরিনা রহমান",
+      5,
+      "আলু সিঙ্গারা একদম গরম আর মচমচে ডেলিভারি পেয়েছি।",
+      now
+    );
+    insertRev.run(
+      "rev_seed_4",
+      "cb-02",
+      "Mahmudul Hasan",
+      5,
+      "Dark chocolate & golden pearl cake looked gorgeous for our family dinner.",
+      now
+    );
+  }
+
   const fbCount = db
     .prepare("SELECT COUNT(*) as cnt FROM facebook_campaigns")
     .get() as { cnt: number };
@@ -685,6 +728,32 @@ export function trackFacebookVisit(campaignSlug?: string): void {
       "UPDATE facebook_campaigns SET clicks = clicks + 1 WHERE campaign_slug = ?"
     ).run(campaignSlug);
   }
+}
+
+export function listAllReviews(limit = 12): Array<
+  ProductReview & { productNameBn?: string; productNameEn?: string }
+> {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT r.*, p.name_bn, p.name_en
+       FROM product_reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+       ORDER BY r.created_at DESC
+       LIMIT ?`
+    )
+    .all(limit) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    productId: String(row.product_id),
+    reviewerName: String(row.reviewer_name),
+    rating: Number(row.rating),
+    comment: String(row.comment),
+    createdAt: String(row.created_at),
+    productNameBn: row.name_bn ? String(row.name_bn) : undefined,
+    productNameEn: row.name_en ? String(row.name_en) : undefined,
+  }));
 }
 
 export function listProductReviews(productId: string): ProductReview[] {

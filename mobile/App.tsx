@@ -5,6 +5,7 @@ import {
   Animated,
   FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,10 +17,13 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   API_BASE_URL,
   askCakeBerryAgent,
+  fetchProductReviews,
   fetchProducts,
   placeCodOrder,
+  submitProductReview,
   trackOrders,
 } from "./src/api";
+import type { ProductReviewItem } from "./src/api";
 import type { CategorySlug, Locale, Order, Product } from "./src/types";
 
 type TabName = "menu" | "cart" | "agent" | "track";
@@ -58,6 +62,12 @@ export default function App() {
 
   const [trackQuery, setTrackQuery] = useState("");
   const [tracked, setTracked] = useState<Order[]>([]);
+  const [reviewModalProduct, setReviewModalProduct] = useState<Product | null>(null);
+  const [reviewsList, setReviewsList] = useState<ProductReviewItem[]>([]);
+  const [revName, setRevName] = useState("");
+  const [revRating, setRevRating] = useState(5);
+  const [revComment, setRevComment] = useState("");
+  const [revSubmitting, setRevSubmitting] = useState(false);
   const brandPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -173,6 +183,37 @@ export default function App() {
     setTracked(found);
   }
 
+  async function openReviewModal(prod: Product) {
+    setReviewModalProduct(prod);
+    const list = await fetchProductReviews(prod.id);
+    setReviewsList(list);
+  }
+
+  async function sendMobileReview() {
+    if (!reviewModalProduct || !revName.trim() || !revComment.trim() || revSubmitting) {
+      return;
+    }
+    setRevSubmitting(true);
+    try {
+      const res = await submitProductReview({
+        productId: reviewModalProduct.id,
+        reviewerName: revName.trim(),
+        rating: revRating,
+        comment: revComment.trim(),
+      });
+      setReviewsList((prev) => [res.review, ...prev]);
+      setReviewModalProduct(res.product);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === res.product.id ? res.product : p))
+      );
+      setRevName("");
+      setRevComment("");
+      setRevRating(5);
+    } finally {
+      setRevSubmitting(false);
+    }
+  }
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
@@ -276,10 +317,13 @@ export default function App() {
                       <Text style={styles.cardDesc} numberOfLines={2}>
                         {locale === "bn" ? item.descriptionBn : item.descriptionEn}
                       </Text>
-                      <Text style={{ fontSize: 11, color: "#b45309", fontWeight: "600", marginTop: 3 }}>
-                        ★ {(item.rating ?? 4.8).toFixed(1)} ({item.reviewCount ?? 14}) •{" "}
-                        {item.soldCount ?? 48} {locale === "bn" ? "বিক্রি" : "sold"}
-                      </Text>
+                      <Pressable onPress={() => openReviewModal(item)}>
+                        <Text style={{ fontSize: 11, color: "#b45309", fontWeight: "700", marginTop: 3 }}>
+                          ★ {(item.rating ?? 4.8).toFixed(1)} ({item.reviewCount ?? 14}) •{" "}
+                          {item.soldCount ?? 48} {locale === "bn" ? "বিক্রি" : "sold"} •{" "}
+                          {locale === "bn" ? "রিভিউ দিন" : "Review"}
+                        </Text>
+                      </Pressable>
                       <Text style={styles.cardPrice}>
                         ৳{item.priceBdt} •{" "}
                         {locale === "bn" ? item.unitLabelBn : item.unitLabelEn}
@@ -512,6 +556,79 @@ export default function App() {
           </Pressable>
         ))}
       </View>
+
+      {/* Mobile Review Modal */}
+      <Modal
+        visible={Boolean(reviewModalProduct)}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setReviewModalProduct(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
+          <View style={{ backgroundColor: "#fffbf5", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: "82%" }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <Text style={styles.cardTitle}>
+                {reviewModalProduct
+                  ? locale === "bn"
+                    ? reviewModalProduct.nameBn
+                    : reviewModalProduct.nameEn
+                  : ""}
+              </Text>
+              <Pressable onPress={() => setReviewModalProduct(null)}>
+                <Text style={{ fontSize: 16, fontWeight: "700", color: "#9f1239" }}>✕</Text>
+              </Pressable>
+            </View>
+
+            <ScrollView style={{ maxHeight: 180, marginBottom: 12 }}>
+              {reviewsList.length === 0 ? (
+                <Text style={styles.cardDesc}>
+                  {locale === "bn" ? "এখনো রিভিউ নেই — প্রথম রিভিউ দিন!" : "No reviews yet — be the first!"}
+                </Text>
+              ) : (
+                reviewsList.map((r) => (
+                  <View key={r.id} style={[styles.card, { flexDirection: "column", alignItems: "stretch", padding: 10 }]}>
+                    <Text style={styles.cardTitle}>
+                      {r.reviewerName} • {"★".repeat(r.rating)}
+                    </Text>
+                    <Text style={styles.cardDesc}>{r.comment}</Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
+              {[1, 2, 3, 4, 5].map((st) => (
+                <Pressable key={st} onPress={() => setRevRating(st)}>
+                  <Text style={{ fontSize: 22, color: st <= revRating ? "#d97706" : "#d6c2b4" }}>
+                    ★
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              value={revName}
+              onChangeText={setRevName}
+              placeholder={locale === "bn" ? "আপনার নাম" : "Your Name"}
+              style={styles.input}
+            />
+            <TextInput
+              value={revComment}
+              onChangeText={setRevComment}
+              placeholder={locale === "bn" ? "রিভিউ লিখুন..." : "Write a review..."}
+              style={styles.input}
+            />
+            <Pressable
+              onPress={sendMobileReview}
+              disabled={revSubmitting}
+              style={styles.primaryBtn}
+            >
+              <Text style={styles.primaryBtnText}>
+                {locale === "bn" ? "রিভিউ জমা দিন" : "Submit Review"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       </SafeAreaView>
     </SafeAreaProvider>
   );

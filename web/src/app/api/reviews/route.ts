@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { addProductReview, listProductReviews } from "@/server/db";
+import { addProductReview, listAllReviews, listProductReviews } from "@/server/db";
 
 const createReviewSchema = z.object({
   productId: z.string().min(1),
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const productId = searchParams.get("productId");
   if (!productId) {
-    return NextResponse.json({ error: "productId is required" }, { status: 400 });
+    return NextResponse.json({ reviews: listAllReviews(12) });
   }
   const reviews = listProductReviews(productId);
   return NextResponse.json({ reviews });
