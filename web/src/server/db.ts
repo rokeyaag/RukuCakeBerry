@@ -11,6 +11,7 @@ import type {
   OrderItemRecord,
   OrderStatus,
   Product,
+  ProductReview,
 } from "../lib/types";
 import { SEED_PRODUCTS } from "./catalog-seed";
 
@@ -73,8 +74,20 @@ function initSchema(db: DatabaseSync): void {
       artwork TEXT NOT NULL,
       image_url TEXT,
       accent_color TEXT NOT NULL,
+      sold_count INTEGER NOT NULL DEFAULT 0,
+      rating REAL NOT NULL DEFAULT 4.8,
+      review_count INTEGER NOT NULL DEFAULT 0,
       tags_json TEXT NOT NULL,
       active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS product_reviews (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL,
+      reviewer_name TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      comment TEXT NOT NULL,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS orders (
@@ -132,6 +145,15 @@ function initSchema(db: DatabaseSync): void {
   if (!cols.some((c) => c.name === "image_url")) {
     db.exec("ALTER TABLE products ADD COLUMN image_url TEXT;");
   }
+  if (!cols.some((c) => c.name === "sold_count")) {
+    db.exec("ALTER TABLE products ADD COLUMN sold_count INTEGER NOT NULL DEFAULT 0;");
+  }
+  if (!cols.some((c) => c.name === "rating")) {
+    db.exec("ALTER TABLE products ADD COLUMN rating REAL NOT NULL DEFAULT 4.8;");
+  }
+  if (!cols.some((c) => c.name === "review_count")) {
+    db.exec("ALTER TABLE products ADD COLUMN review_count INTEGER NOT NULL DEFAULT 0;");
+  }
 }
 
 function seedInitialData(db: DatabaseSync): void {
@@ -143,8 +165,8 @@ function seedInitialData(db: DatabaseSync): void {
       INSERT INTO products (
         id, slug, category, name_bn, name_en, description_bn, description_en,
         price_bdt, unit_label_bn, unit_label_en, is_winter_special, is_featured,
-        stock, prep_minutes, artwork, image_url, accent_color, tags_json, active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        stock, prep_minutes, artwork, image_url, accent_color, sold_count, rating, review_count, tags_json, active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const p of SEED_PRODUCTS) {
       insertProduct.run(
@@ -165,6 +187,9 @@ function seedInitialData(db: DatabaseSync): void {
         p.artwork,
         p.imageUrl ?? `/products/${p.id}.jpg`,
         p.accentColor,
+        p.soldCount,
+        p.rating,
+        p.reviewCount,
         JSON.stringify(p.tags),
         p.active ? 1 : 0
       );
@@ -174,8 +199,8 @@ function seedInitialData(db: DatabaseSync): void {
       INSERT OR IGNORE INTO products (
         id, slug, category, name_bn, name_en, description_bn, description_en,
         price_bdt, unit_label_bn, unit_label_en, is_winter_special, is_featured,
-        stock, prep_minutes, artwork, image_url, accent_color, tags_json, active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        stock, prep_minutes, artwork, image_url, accent_color, sold_count, rating, review_count, tags_json, active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const syncStmt = db.prepare(`
       UPDATE products
@@ -202,9 +227,15 @@ function seedInitialData(db: DatabaseSync): void {
         p.artwork,
         p.imageUrl ?? `/products/${p.id}.jpg`,
         p.accentColor,
+        p.soldCount,
+        p.rating,
+        p.reviewCount,
         JSON.stringify(p.tags),
         p.active ? 1 : 0
       );
+      db.prepare(
+        "UPDATE products SET sold_count = CASE WHEN sold_count = 0 THEN ? ELSE sold_count END, review_count = CASE WHEN review_count = 0 THEN ? ELSE review_count END, rating = CASE WHEN rating = 0 THEN ? ELSE rating END WHERE id = ?"
+      ).run(p.soldCount, p.reviewCount, p.rating, p.id);
       if (syncIds.has(p.id)) {
         syncStmt.run(
           p.imageUrl ?? `/products/${p.id}.jpg`,
@@ -289,6 +320,9 @@ function mapProductRow(row: Record<string, unknown>): Product {
     artwork: row.artwork as Product["artwork"],
     imageUrl: row.image_url ? String(row.image_url) : `/products/${String(row.id)}.jpg`,
     accentColor: String(row.accent_color),
+    soldCount: Number(row.sold_count ?? 0),
+    rating: Number(row.rating ?? 4.8),
+    reviewCount: Number(row.review_count ?? 0),
     tags: JSON.parse(String(row.tags_json)) as string[],
     active: Number(row.active) === 1,
   };
@@ -431,12 +465,11 @@ export function createOrder(input: {
     });
   }
 
-  // Deduct stock atomically
+  // Deduct stock and increment sold count atomically
   for (const item of orderItems) {
-    db.prepare("UPDATE products SET stock = stock - ? WHERE id = ?").run(
-      item.quantity,
-      item.productId
-    );
+    db.prepare(
+      "UPDATE products SET stock = stock - ?, sold_count = sold_count + ? WHERE id = ?"
+    ).run(item.quantity, item.quantity, item.productId);
     const updated = getProductById(item.productId);
     if (updated && updated.stock <= 5) {
       lowStockProducts.push(updated);
@@ -652,4 +685,73 @@ export function trackFacebookVisit(campaignSlug?: string): void {
       "UPDATE facebook_campaigns SET clicks = clicks + 1 WHERE campaign_slug = ?"
     ).run(campaignSlug);
   }
+}
+
+export function listProductReviews(productId: string): ProductReview[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      "SELECT * FROM product_reviews WHERE product_id = ? ORDER BY created_at DESC LIMIT 20"
+    )
+    .all(productId) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    productId: String(row.product_id),
+    reviewerName: String(row.reviewer_name),
+    rating: Number(row.rating),
+    comment: String(row.comment),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export function addProductReview(input: {
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+}): { review: ProductReview; product: Product } {
+  const db = getDb();
+  const product = getProductById(input.productId);
+  if (!product) {
+    throw new Error("Product not found");
+  }
+
+  const clampedRating = Math.max(1, Math.min(5, Math.round(input.rating)));
+  const id = `rev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO product_reviews (id, product_id, reviewer_name, rating, comment, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    input.productId,
+    input.reviewerName.trim(),
+    clampedRating,
+    input.comment.trim(),
+    now
+  );
+
+  const nextCount = product.reviewCount + 1;
+  const weighted =
+    (product.rating * product.reviewCount + clampedRating) / nextCount;
+  const nextRating = Number(weighted.toFixed(1));
+
+  db.prepare(
+    "UPDATE products SET rating = ?, review_count = ? WHERE id = ?"
+  ).run(nextRating, nextCount, input.productId);
+
+  const updatedProduct = getProductById(input.productId)!;
+  return {
+    review: {
+      id,
+      productId: input.productId,
+      reviewerName: input.reviewerName.trim(),
+      rating: clampedRating,
+      comment: input.comment.trim(),
+      createdAt: now,
+    },
+    product: updatedProduct,
+  };
 }

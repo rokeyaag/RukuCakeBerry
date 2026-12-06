@@ -276,6 +276,10 @@ export default function App() {
                       <Text style={styles.cardDesc} numberOfLines={2}>
                         {locale === "bn" ? item.descriptionBn : item.descriptionEn}
                       </Text>
+                      <Text style={{ fontSize: 11, color: "#b45309", fontWeight: "600", marginTop: 3 }}>
+                        ★ {(item.rating ?? 4.8).toFixed(1)} ({item.reviewCount ?? 14}) •{" "}
+                        {item.soldCount ?? 48} {locale === "bn" ? "বিক্রি" : "sold"}
+                      </Text>
                       <Text style={styles.cardPrice}>
                         ৳{item.priceBdt} •{" "}
                         {locale === "bn" ? item.unitLabelBn : item.unitLabelEn}

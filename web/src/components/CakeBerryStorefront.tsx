@@ -6,6 +6,7 @@ import {
   Bot,
   CheckCircle2,
   Facebook,
+  Flame,
   Globe,
   Home,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   Smartphone,
   Snowflake,
   Sparkles,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -24,7 +26,7 @@ import {
   CATEGORY_LABELS,
   UI_TEXT,
 } from "@/lib/i18n";
-import type { CategorySlug, Locale, Order, Product } from "@/lib/types";
+import type { CategorySlug, Locale, Order, Product, ProductReview } from "@/lib/types";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { HeroCarousel } from "./HeroCarousel";
 import { OrderTrackingPanel } from "./OrderTrackingPanel";
@@ -63,6 +65,15 @@ export function CakeBerryStorefront({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  // Product review modal state
+  const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewerName, setReviewerName] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const t = UI_TEXT[locale];
 
@@ -214,6 +225,57 @@ export function CakeBerryStorefront({
       setOrderError(err instanceof Error ? err.message : "Order failed");
     } finally {
       setSubmittingOrder(false);
+    }
+  }
+
+  async function openReviews(product: Product) {
+    setReviewProduct(product);
+    setReviews([]);
+    setReviewsLoading(true);
+    try {
+      const res = await fetch(
+        `/api/reviews?productId=${encodeURIComponent(product.id)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setReviews((data.reviews ?? []) as ProductReview[]);
+      }
+    } finally {
+      setReviewsLoading(false);
+    }
+  }
+
+  async function handleReviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reviewProduct || submittingReview) return;
+    setSubmittingReview(true);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: reviewProduct.id,
+          reviewerName,
+          rating: reviewRating,
+          comment: reviewComment,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          review: ProductReview;
+          product: Product;
+        };
+        setReviews((prev) => [data.review, ...prev]);
+        setReviewProduct(data.product);
+        setProducts((prev) =>
+          prev.map((p) => (p.id === data.product.id ? data.product : p))
+        );
+        setReviewerName("");
+        setReviewComment("");
+        setReviewRating(5);
+      }
+    } finally {
+      setSubmittingReview(false);
     }
   }
 
@@ -591,6 +653,28 @@ export function CakeBerryStorefront({
                     <h3 className="text-base font-bold text-[#2d1810] leading-snug">
                       {locale === "bn" ? product.nameBn : product.nameEn}
                     </h3>
+
+                    {/* Rating, Reviews & Sold Count */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => openReviews(product)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 border border-amber-200 transition hover:bg-amber-100"
+                      >
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                        <span>{product.rating.toFixed(1)}</span>
+                        <span className="text-amber-800/80">
+                          ({product.reviewCount}{" "}
+                          {locale === "bn" ? "রিভিউ" : "reviews"})
+                        </span>
+                      </button>
+
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-0.5 font-semibold text-[#9f1239]">
+                        <Flame className="h-3 w-3 text-[#be123c]" />
+                        {product.soldCount} {locale === "bn" ? "বিক্রি" : "sold"}
+                      </span>
+                    </div>
+
                     <p className="text-xs text-[#6b5349] line-clamp-2">
                       {locale === "bn" ? product.descriptionBn : product.descriptionEn}
                     </p>
@@ -1040,6 +1124,120 @@ export function CakeBerryStorefront({
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Reviews Modal */}
+      {reviewProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border border-[#f1e4d8] bg-[#fffbf5] p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#f1e4d8] pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#2d1810]">
+                  {locale === "bn" ? reviewProduct.nameBn : reviewProduct.nameEn}
+                </h3>
+                <div className="mt-1 flex items-center gap-3 text-xs">
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-800">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                    {reviewProduct.rating.toFixed(1)} ({reviewProduct.reviewCount}{" "}
+                    {locale === "bn" ? "রিভিউ" : "reviews"})
+                  </span>
+                  <span className="font-semibold text-[#9f1239]">
+                    • {reviewProduct.soldCount} {locale === "bn" ? "বিক্রি হয়েছে" : "sold"}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewProduct(null)}
+                className="rounded-xl p-1.5 hover:bg-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+              {reviewsLoading ? (
+                <p className="text-xs text-[#6b5349]">...</p>
+              ) : reviews.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#f1e4d8] bg-white p-3 text-xs text-[#6b5349]">
+                  {locale === "bn"
+                    ? "এই আইটেমের প্রথম কাস্টমার রিভিউ দিন!"
+                    : "Be the first to leave a written review for this item!"}
+                </div>
+              ) : (
+                reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-2xl border border-[#f1e4d8] bg-white p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between font-bold text-[#2d1810]">
+                      <span>{rev.reviewerName}</span>
+                      <span className="text-amber-600">{"★".repeat(rev.rating)}</span>
+                    </div>
+                    <p className="mt-1 text-[#6b5349]">{rev.comment}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleReviewSubmit} className="space-y-2.5 border-t border-[#f1e4d8] pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#2d1810]">
+                  {locale === "bn" ? "আপনার রিভিউ লিখুন" : "Write a Review"}
+                </span>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className="p-0.5"
+                    >
+                      <Star
+                        className={`h-4 w-4 ${
+                          star <= reviewRating
+                            ? "fill-amber-400 text-amber-500"
+                            : "text-stone-300"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                required
+                type="text"
+                value={reviewerName}
+                onChange={(e) => setReviewerName(e.target.value)}
+                placeholder={locale === "bn" ? "আপনার নাম" : "Your Name"}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+              />
+              <textarea
+                required
+                rows={2}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder={
+                  locale === "bn"
+                    ? "স্বাদ এবং মান কেমন লেগেছে লিখুন..."
+                    : "Share your experience with taste & quality..."
+                }
+                className="w-full rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+              />
+              <button
+                type="submit"
+                disabled={submittingReview}
+                className="w-full rounded-xl bg-[#9f1239] py-2.5 text-xs font-bold text-white hover:bg-[#be123c] disabled:opacity-60"
+              >
+                {submittingReview
+                  ? "..."
+                  : locale === "bn"
+                  ? "রিভিউ জমা দিন"
+                  : "Submit Review"}
+              </button>
+            </form>
           </div>
         </div>
       )}

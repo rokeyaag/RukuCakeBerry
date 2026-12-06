@@ -34,8 +34,20 @@ export interface Product {
   artwork: ArtworkKind;
   imageUrl?: string;
   accentColor: string;
+  soldCount: number;
+  rating: number;
+  reviewCount: number;
   tags: string[];
   active: boolean;
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
 }
 
 export type OrderStatus =

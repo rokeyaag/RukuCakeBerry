@@ -1,6 +1,6 @@
 import type { Product } from "../lib/types";
 
-const BASE_PRODUCTS: Omit<Product, "imageUrl">[] = [
+const BASE_PRODUCTS: Omit<Product, "imageUrl" | "soldCount" | "rating" | "reviewCount">[] = [
   // 1-7: Winter Special Cakes (শীতের স্পেশাল কেক) — 1-6 use Gellary/01..06 real photos
   {
     id: "cb-01",
@@ -632,7 +632,16 @@ const BASE_PRODUCTS: Omit<Product, "imageUrl">[] = [
   },
 ];
 
-export const SEED_PRODUCTS: Product[] = BASE_PRODUCTS.map((product) => ({
-  ...product,
-  imageUrl: `/products/${product.id}.jpg`,
-}));
+export const SEED_PRODUCTS: Product[] = BASE_PRODUCTS.map((product, index) => {
+  const baseSold = product.isFeatured ? 92 : product.isWinterSpecial ? 58 : 36;
+  const soldCount = baseSold + ((index * 17) % 55);
+  const reviewCount = Math.max(8, Math.round(soldCount / 4.2));
+  const rating = Number((product.isFeatured ? 4.8 + ((index % 2) * 0.1) : 4.6 + ((index % 3) * 0.1)).toFixed(1));
+  return {
+    ...product,
+    imageUrl: `/products/${product.id}.jpg`,
+    soldCount,
+    rating,
+    reviewCount,
+  };
+});

@@ -20,6 +20,9 @@ export interface Product {
   unitLabelEn: string;
   isWinterSpecial: boolean;
   stock: number;
+  soldCount?: number;
+  rating?: number;
+  reviewCount?: number;
   imageUrl?: string;
   accentColor: string;
 }

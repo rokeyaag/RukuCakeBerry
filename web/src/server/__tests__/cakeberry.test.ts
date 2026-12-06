@@ -7,9 +7,12 @@ import {
   triggerOrderCreatedAutomation,
 } from "../automation";
 import {
+  addProductReview,
   createOrder,
   getOrderByCodeOrId,
+  getProductById,
   listAutomationLogs,
+  listProductReviews,
   listProducts,
   resetDbForTests,
   updateOrderStatus,
@@ -94,5 +97,30 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     const feed = buildFacebookCatalogFeed("http://localhost:3000");
     assert.equal(feed.totalItems, 31);
     assert.equal(feed.items.length, 31);
+  });
+
+  it("increments soldCount on order and updates rating & reviewCount on review submission", () => {
+    const before = getProductById("cb-01")!;
+    assert.ok(before.soldCount > 0);
+    assert.ok(before.reviewCount > 0);
+
+    createOrder({
+      customerName: "Nadia Islam",
+      phone: "01811223344",
+      address: "Uttara Sector 7",
+      area: "Uttara",
+      items: [{ productId: "cb-01", quantity: 2 }],
+    });
+    const afterOrder = getProductById("cb-01")!;
+    assert.equal(afterOrder.soldCount, before.soldCount + 2);
+
+    const { product: afterReview } = addProductReview({
+      productId: "cb-01",
+      reviewerName: "Nadia",
+      rating: 5,
+      comment: "Super fresh chocolate drip cake!",
+    });
+    assert.equal(afterReview.reviewCount, before.reviewCount + 1);
+    assert.equal(listProductReviews("cb-01").length, 1);
   });
 });
