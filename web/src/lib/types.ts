@@ -1,0 +1,142 @@
+export type Locale = "bn" | "en";
+
+export type CategorySlug =
+  | "winter-cakes"
+  | "signature-cakes"
+  | "pastry"
+  | "singara-somocha"
+  | "food-processing";
+
+export type ArtworkKind =
+  | "winter-cake"
+  | "celebration-cake"
+  | "pastry"
+  | "singara"
+  | "somocha"
+  | "roll-patties"
+  | "pantry";
+
+export interface Product {
+  id: string;
+  slug: string;
+  category: CategorySlug;
+  nameBn: string;
+  nameEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  priceBdt: number;
+  unitLabelBn: string;
+  unitLabelEn: string;
+  isWinterSpecial: boolean;
+  isFeatured: boolean;
+  stock: number;
+  prepMinutes: number;
+  artwork: ArtworkKind;
+  imageUrl?: string;
+  accentColor: string;
+  tags: string[];
+  active: boolean;
+}
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "preparing"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
+
+export interface OrderItemInput {
+  productId: string;
+  quantity: number;
+  customNote?: string;
+}
+
+export interface OrderItemRecord {
+  productId: string;
+  nameBn: string;
+  nameEn: string;
+  quantity: number;
+  unitPriceBdt: number;
+  lineTotalBdt: number;
+  customNote?: string;
+}
+
+export interface Order {
+  id: string;
+  orderCode: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  area: string;
+  paymentMethod: "COD";
+  status: OrderStatus;
+  subtotalBdt: number;
+  deliveryFeeBdt: number;
+  totalBdt: number;
+  notes?: string;
+  sourceChannel: "web" | "mobile" | "facebook" | "agent";
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  items: OrderItemRecord[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AutomationLog {
+  id: string;
+  eventType:
+    | "order_created"
+    | "order_status_changed"
+    | "low_stock_alert"
+    | "facebook_post_generated"
+    | "facebook_visit_tracked"
+    | "daily_promo_digest";
+  title: string;
+  channel: "kitchen" | "whatsapp_sms" | "facebook_page" | "inventory" | "analytics";
+  status: "executed" | "queued";
+  payloadJson: string;
+  createdAt: string;
+}
+
+export interface FacebookCampaign {
+  id: string;
+  title: string;
+  campaignSlug: string;
+  targetCategory: CategorySlug | "all";
+  captionBn: string;
+  captionEn: string;
+  hashtags: string;
+  ctaUrl: string;
+  budgetPerDayBdt: number;
+  status: "draft" | "scheduled" | "active";
+  clicks: number;
+  conversions: number;
+  createdAt: string;
+}
+
+export interface AgentToolTrace {
+  tool: string;
+  summary: string;
+}
+
+export interface AgentChatResponse {
+  replyBn: string;
+  replyEn: string;
+  suggestedProducts: Product[];
+  quickCartItems?: Array<{ productId: string; quantity: number }>;
+  customCakeQuote?: {
+    flavor: string;
+    weightPound: number;
+    estimatedPriceBdt: number;
+    prepHours: number;
+    message?: string;
+  };
+  fbPostDraft?: {
+    captionBn: string;
+    captionEn: string;
+    utmUrl: string;
+  };
+  toolsUsed: AgentToolTrace[];
+}

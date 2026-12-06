@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Cake Berry",
+    "slug": "cakeberry-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.jpg",
+    "scheme": "cakeberry",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#fffbf5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cakeberry.bd"
+    },
+    "android": {
+      "package": "com.cakeberry.bd",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.jpg",
+        "backgroundColor": "#fffbf5"
+      }
+    },
+    "extra": {
+      "owner": "Rokeya Begum",
+      "slogan": "প্রতিটি কামড়ে মিষ্টি ভালোবাসা"
+    }
+  }
+}

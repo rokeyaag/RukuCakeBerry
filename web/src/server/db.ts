@@ -1,0 +1,655 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { BRAND_INFO } from "../lib/i18n";
+import type {
+  AutomationLog,
+  CategorySlug,
+  FacebookCampaign,
+  Order,
+  OrderItemInput,
+  OrderItemRecord,
+  OrderStatus,
+  Product,
+} from "../lib/types";
+import { SEED_PRODUCTS } from "./catalog-seed";
+
+let dbInstance: DatabaseSync | null = null;
+let currentDbPath: string | null = null;
+
+function resolveDbPath(): string {
+  if (process.env.CAKEBERRY_DB_PATH) {
+    return process.env.CAKEBERRY_DB_PATH;
+  }
+  return path.join(process.cwd(), "data", "cakeberry.db");
+}
+
+export function getDb(): DatabaseSync {
+  const targetPath = resolveDbPath();
+  if (dbInstance && currentDbPath === targetPath) {
+    return dbInstance;
+  }
+  if (dbInstance) {
+    dbInstance.close();
+    dbInstance = null;
+  }
+  if (targetPath !== ":memory:") {
+    mkdirSync(path.dirname(targetPath), { recursive: true });
+  }
+  const db = new DatabaseSync(targetPath);
+  db.exec("PRAGMA journal_mode = WAL;");
+  initSchema(db);
+  seedInitialData(db);
+  dbInstance = db;
+  currentDbPath = targetPath;
+  return db;
+}
+
+export function resetDbForTests(): void {
+  if (dbInstance) {
+    dbInstance.close();
+    dbInstance = null;
+    currentDbPath = null;
+  }
+}
+
+function initSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      slug TEXT NOT NULL UNIQUE,
+      category TEXT NOT NULL,
+      name_bn TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      description_bn TEXT NOT NULL,
+      description_en TEXT NOT NULL,
+      price_bdt INTEGER NOT NULL,
+      unit_label_bn TEXT NOT NULL,
+      unit_label_en TEXT NOT NULL,
+      is_winter_special INTEGER NOT NULL DEFAULT 0,
+      is_featured INTEGER NOT NULL DEFAULT 0,
+      stock INTEGER NOT NULL DEFAULT 0,
+      prep_minutes INTEGER NOT NULL DEFAULT 30,
+      artwork TEXT NOT NULL,
+      image_url TEXT,
+      accent_color TEXT NOT NULL,
+      tags_json TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS orders (
+      id TEXT PRIMARY KEY,
+      order_code TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      address TEXT NOT NULL,
+      area TEXT NOT NULL,
+      payment_method TEXT NOT NULL DEFAULT 'COD',
+      status TEXT NOT NULL DEFAULT 'pending',
+      subtotal_bdt INTEGER NOT NULL,
+      delivery_fee_bdt INTEGER NOT NULL,
+      total_bdt INTEGER NOT NULL,
+      notes TEXT,
+      source_channel TEXT NOT NULL DEFAULT 'web',
+      utm_source TEXT,
+      utm_medium TEXT,
+      utm_campaign TEXT,
+      items_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS automation_logs (
+      id TEXT PRIMARY KEY,
+      event_type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS facebook_campaigns (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      campaign_slug TEXT NOT NULL UNIQUE,
+      target_category TEXT NOT NULL,
+      caption_bn TEXT NOT NULL,
+      caption_en TEXT NOT NULL,
+      hashtags TEXT NOT NULL,
+      cta_url TEXT NOT NULL,
+      budget_per_day_bdt INTEGER NOT NULL DEFAULT 300,
+      status TEXT NOT NULL DEFAULT 'active',
+      clicks INTEGER NOT NULL DEFAULT 0,
+      conversions INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  const cols = db.prepare("PRAGMA table_info(products)").all() as Array<{
+    name: string;
+  }>;
+  if (!cols.some((c) => c.name === "image_url")) {
+    db.exec("ALTER TABLE products ADD COLUMN image_url TEXT;");
+  }
+}
+
+function seedInitialData(db: DatabaseSync): void {
+  const countRow = db.prepare("SELECT COUNT(*) as cnt FROM products").get() as {
+    cnt: number;
+  };
+  if (countRow.cnt === 0) {
+    const insertProduct = db.prepare(`
+      INSERT INTO products (
+        id, slug, category, name_bn, name_en, description_bn, description_en,
+        price_bdt, unit_label_bn, unit_label_en, is_winter_special, is_featured,
+        stock, prep_minutes, artwork, image_url, accent_color, tags_json, active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const p of SEED_PRODUCTS) {
+      insertProduct.run(
+        p.id,
+        p.slug,
+        p.category,
+        p.nameBn,
+        p.nameEn,
+        p.descriptionBn,
+        p.descriptionEn,
+        p.priceBdt,
+        p.unitLabelBn,
+        p.unitLabelEn,
+        p.isWinterSpecial ? 1 : 0,
+        p.isFeatured ? 1 : 0,
+        p.stock,
+        p.prepMinutes,
+        p.artwork,
+        p.imageUrl ?? `/products/${p.id}.jpg`,
+        p.accentColor,
+        JSON.stringify(p.tags),
+        p.active ? 1 : 0
+      );
+    }
+  } else {
+    const insertMissing = db.prepare(`
+      INSERT OR IGNORE INTO products (
+        id, slug, category, name_bn, name_en, description_bn, description_en,
+        price_bdt, unit_label_bn, unit_label_en, is_winter_special, is_featured,
+        stock, prep_minutes, artwork, image_url, accent_color, tags_json, active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const syncStmt = db.prepare(`
+      UPDATE products
+      SET image_url = ?, name_bn = ?, name_en = ?, description_bn = ?, description_en = ?, slug = ?, accent_color = ?, tags_json = ?
+      WHERE id = ?
+    `);
+    const syncIds = new Set(["cb-01", "cb-02", "cb-03", "cb-04", "cb-05", "cb-06"]);
+    for (const p of SEED_PRODUCTS) {
+      insertMissing.run(
+        p.id,
+        p.slug,
+        p.category,
+        p.nameBn,
+        p.nameEn,
+        p.descriptionBn,
+        p.descriptionEn,
+        p.priceBdt,
+        p.unitLabelBn,
+        p.unitLabelEn,
+        p.isWinterSpecial ? 1 : 0,
+        p.isFeatured ? 1 : 0,
+        p.stock,
+        p.prepMinutes,
+        p.artwork,
+        p.imageUrl ?? `/products/${p.id}.jpg`,
+        p.accentColor,
+        JSON.stringify(p.tags),
+        p.active ? 1 : 0
+      );
+      if (syncIds.has(p.id)) {
+        syncStmt.run(
+          p.imageUrl ?? `/products/${p.id}.jpg`,
+          p.nameBn,
+          p.nameEn,
+          p.descriptionBn,
+          p.descriptionEn,
+          p.slug,
+          p.accentColor,
+          JSON.stringify(p.tags),
+          p.id
+        );
+      } else {
+        db.prepare("UPDATE products SET image_url = COALESCE(image_url, ?) WHERE id = ?").run(
+          p.imageUrl ?? `/products/${p.id}.jpg`,
+          p.id
+        );
+      }
+    }
+  }
+
+  const fbCount = db
+    .prepare("SELECT COUNT(*) as cnt FROM facebook_campaigns")
+    .get() as { cnt: number };
+  if (fbCount.cnt === 0) {
+    const now = new Date().toISOString();
+    const insertCampaign = db.prepare(`
+      INSERT INTO facebook_campaigns (
+        id, title, campaign_slug, target_category, caption_bn, caption_en,
+        hashtags, cta_url, budget_per_day_bdt, status, clicks, conversions, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insertCampaign.run(
+      "fb-winter-gur",
+      "Winter Khejur Gur Cake Boost",
+      "winter-khejur-gur-2026",
+      "winter-cakes",
+      "শীতের সন্ধ্যায় গরম চা আর রোকেয়া বেগমের হাতে তৈরি খাঁটি খেজুর গুড়ের কেক! প্রতি কামড়ে পাবেন ঘরোয়া যত্ন — CakeBerry: প্রতিটি কামড়ে মিষ্টি ভালোবাসা। আজই ওয়েবসাইট থেকে ক্যাশ অন ডেলিভারিতে অর্ডার করুন!",
+      "Warm winter evenings deserve Rokeya Begum's authentic Khejur Gur Winter Cake! Baked fresh with pure date molasses. CakeBerry — Protiti kamore misty valobasa. Order Cash on Delivery directly on our website!",
+      "#CakeBerry #ProtitiKamoreMistyValobasa #WinterCake #KhejurGurCake #HomemadeBangladesh",
+      "/?utm_source=facebook&utm_medium=boost&utm_campaign=winter-khejur-gur-2026&category=winter-cakes",
+      450,
+      "active",
+      142,
+      19,
+      now
+    );
+    insertCampaign.run(
+      "fb-snacks-evening",
+      "Singara & Somocha Evening Combo",
+      "evening-singara-somocha",
+      "singara-somocha",
+      "বিকেলের আড্ডা জমে উঠুক গরম মচমচে কলিজা সিঙ্গারা, চিকেন সমুচা আর পেস্ট্রির সাথে! ফ্রেশ অথবা ফ্রোজেন প্যাক অর্ডার করুন CakeBerry ওয়েব ও মোবাইল অ্যাপ থেকে।",
+      "Make your evening tea time unforgettable with crispy Kolija Singara, Chicken Somocha, and fresh pastry slices from CakeBerry! Order fresh or frozen packs via Cash on Delivery.",
+      "#CakeBerry #Singara #Somocha #EveningSnacks #FoodProcessingBD",
+      "/?utm_source=facebook&utm_medium=page_post&utm_campaign=evening-singara-somocha&category=singara-somocha",
+      300,
+      "active",
+      89,
+      14,
+      now
+    );
+  }
+}
+
+function mapProductRow(row: Record<string, unknown>): Product {
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    category: row.category as CategorySlug,
+    nameBn: String(row.name_bn),
+    nameEn: String(row.name_en),
+    descriptionBn: String(row.description_bn),
+    descriptionEn: String(row.description_en),
+    priceBdt: Number(row.price_bdt),
+    unitLabelBn: String(row.unit_label_bn),
+    unitLabelEn: String(row.unit_label_en),
+    isWinterSpecial: Number(row.is_winter_special) === 1,
+    isFeatured: Number(row.is_featured) === 1,
+    stock: Number(row.stock),
+    prepMinutes: Number(row.prep_minutes),
+    artwork: row.artwork as Product["artwork"],
+    imageUrl: row.image_url ? String(row.image_url) : `/products/${String(row.id)}.jpg`,
+    accentColor: String(row.accent_color),
+    tags: JSON.parse(String(row.tags_json)) as string[],
+    active: Number(row.active) === 1,
+  };
+}
+
+function mapOrderRow(row: Record<string, unknown>): Order {
+  return {
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    customerName: String(row.customer_name),
+    phone: String(row.phone),
+    address: String(row.address),
+    area: String(row.area),
+    paymentMethod: "COD",
+    status: row.status as OrderStatus,
+    subtotalBdt: Number(row.subtotal_bdt),
+    deliveryFeeBdt: Number(row.delivery_fee_bdt),
+    totalBdt: Number(row.total_bdt),
+    notes: row.notes ? String(row.notes) : undefined,
+    sourceChannel: row.source_channel as Order["sourceChannel"],
+    utmSource: row.utm_source ? String(row.utm_source) : undefined,
+    utmMedium: row.utm_medium ? String(row.utm_medium) : undefined,
+    utmCampaign: row.utm_campaign ? String(row.utm_campaign) : undefined,
+    items: JSON.parse(String(row.items_json)) as OrderItemRecord[],
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export function listProducts(filters?: {
+  category?: string;
+  winterOnly?: boolean;
+  query?: string;
+  includeInactive?: boolean;
+}): Product[] {
+  const db = getDb();
+  const rows = db.prepare("SELECT * FROM products ORDER BY id ASC").all() as Record<
+    string,
+    unknown
+  >[];
+  let products = rows.map(mapProductRow);
+
+  if (!filters?.includeInactive) {
+    products = products.filter((p) => p.active);
+  }
+  if (filters?.category && filters.category !== "all") {
+    products = products.filter((p) => p.category === filters.category);
+  }
+  if (filters?.winterOnly) {
+    products = products.filter((p) => p.isWinterSpecial);
+  }
+  if (filters?.query && filters.query.trim()) {
+    const q = filters.query.trim().toLowerCase();
+    products = products.filter(
+      (p) =>
+        p.nameEn.toLowerCase().includes(q) ||
+        p.nameBn.toLowerCase().includes(q) ||
+        p.descriptionEn.toLowerCase().includes(q) ||
+        p.descriptionBn.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }
+  return products;
+}
+
+export function getProductById(id: string): Product | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM products WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? mapProductRow(row) : null;
+}
+
+export function updateProductStockOrStatus(
+  id: string,
+  updates: { stock?: number; priceBdt?: number; active?: boolean }
+): Product | null {
+  const db = getDb();
+  const existing = getProductById(id);
+  if (!existing) return null;
+
+  const nextStock =
+    typeof updates.stock === "number" ? Math.max(0, Math.floor(updates.stock)) : existing.stock;
+  const nextPrice =
+    typeof updates.priceBdt === "number"
+      ? Math.max(10, Math.floor(updates.priceBdt))
+      : existing.priceBdt;
+  const nextActive =
+    typeof updates.active === "boolean" ? (updates.active ? 1 : 0) : existing.active ? 1 : 0;
+
+  db.prepare(
+    "UPDATE products SET stock = ?, price_bdt = ?, active = ? WHERE id = ?"
+  ).run(nextStock, nextPrice, nextActive, id);
+
+  return getProductById(id);
+}
+
+export function createOrder(input: {
+  customerName: string;
+  phone: string;
+  address: string;
+  area: string;
+  notes?: string;
+  sourceChannel?: Order["sourceChannel"];
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  items: OrderItemInput[];
+}): { order: Order; lowStockProducts: Product[] } {
+  const db = getDb();
+  if (!input.items.length) {
+    throw new Error("Order must include at least one item.");
+  }
+
+  const orderItems: OrderItemRecord[] = [];
+  const lowStockProducts: Product[] = [];
+  let subtotalBdt = 0;
+
+  for (const item of input.items) {
+    const product = getProductById(item.productId);
+    if (!product || !product.active) {
+      throw new Error(`Product not available: ${item.productId}`);
+    }
+    const qty = Math.max(1, Math.floor(item.quantity));
+    if (product.stock < qty) {
+      throw new Error(
+        `Insufficient stock for ${product.nameEn} (available: ${product.stock})`
+      );
+    }
+    const lineTotalBdt = product.priceBdt * qty;
+    subtotalBdt += lineTotalBdt;
+    orderItems.push({
+      productId: product.id,
+      nameBn: product.nameBn,
+      nameEn: product.nameEn,
+      quantity: qty,
+      unitPriceBdt: product.priceBdt,
+      lineTotalBdt,
+      customNote: item.customNote,
+    });
+  }
+
+  // Deduct stock atomically
+  for (const item of orderItems) {
+    db.prepare("UPDATE products SET stock = stock - ? WHERE id = ?").run(
+      item.quantity,
+      item.productId
+    );
+    const updated = getProductById(item.productId);
+    if (updated && updated.stock <= 5) {
+      lowStockProducts.push(updated);
+    }
+  }
+
+  const deliveryFeeBdt =
+    subtotalBdt >= BRAND_INFO.freeDeliveryThresholdBdt
+      ? 0
+      : BRAND_INFO.deliveryFeeBdt;
+  const totalBdt = subtotalBdt + deliveryFeeBdt;
+  const now = new Date().toISOString();
+  const countRow = db.prepare("SELECT COUNT(*) as cnt FROM orders").get() as {
+    cnt: number;
+  };
+  const orderCode = `CB-${1001 + countRow.cnt}`;
+  const id = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const sourceChannel =
+    input.sourceChannel ??
+    (input.utmSource?.toLowerCase() === "facebook" ? "facebook" : "web");
+
+  db.prepare(`
+    INSERT INTO orders (
+      id, order_code, customer_name, phone, address, area, payment_method, status,
+      subtotal_bdt, delivery_fee_bdt, total_bdt, notes, source_channel,
+      utm_source, utm_medium, utm_campaign, items_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'COD', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    orderCode,
+    input.customerName.trim(),
+    input.phone.trim(),
+    input.address.trim(),
+    input.area.trim(),
+    subtotalBdt,
+    deliveryFeeBdt,
+    totalBdt,
+    input.notes?.trim() ?? null,
+    sourceChannel,
+    input.utmSource ?? null,
+    input.utmMedium ?? null,
+    input.utmCampaign ?? null,
+    JSON.stringify(orderItems),
+    now,
+    now
+  );
+
+  if (input.utmCampaign) {
+    db.prepare(
+      "UPDATE facebook_campaigns SET conversions = conversions + 1 WHERE campaign_slug = ?"
+    ).run(input.utmCampaign);
+  }
+
+  const created = getOrderByCodeOrId(orderCode);
+  if (!created) {
+    throw new Error("Failed to load created order.");
+  }
+  return { order: created, lowStockProducts };
+}
+
+export function listOrders(query?: string): Order[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM orders ORDER BY created_at DESC")
+    .all() as Record<string, unknown>[];
+  let orders = rows.map(mapOrderRow);
+  if (query && query.trim()) {
+    const q = query.trim().toLowerCase();
+    orders = orders.filter(
+      (o) =>
+        o.orderCode.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q)
+    );
+  }
+  return orders;
+}
+
+export function getOrderByCodeOrId(codeOrId: string): Order | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT * FROM orders WHERE UPPER(order_code) = UPPER(?) OR id = ? OR phone = ?"
+    )
+    .get(codeOrId.trim(), codeOrId.trim(), codeOrId.trim()) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? mapOrderRow(row) : null;
+}
+
+export function updateOrderStatus(
+  idOrCode: string,
+  status: OrderStatus
+): Order | null {
+  const db = getDb();
+  const existing = getOrderByCodeOrId(idOrCode);
+  if (!existing) return null;
+  const now = new Date().toISOString();
+  db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(
+    status,
+    now,
+    existing.id
+  );
+  return getOrderByCodeOrId(existing.id);
+}
+
+export function insertAutomationLog(entry: {
+  eventType: AutomationLog["eventType"];
+  title: string;
+  channel: AutomationLog["channel"];
+  status?: AutomationLog["status"];
+  payload: Record<string, unknown>;
+}): AutomationLog {
+  const db = getDb();
+  const id = `auto_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const now = new Date().toISOString();
+  const status = entry.status ?? "executed";
+  const payloadJson = JSON.stringify(entry.payload);
+
+  db.prepare(`
+    INSERT INTO automation_logs (id, event_type, title, channel, status, payload_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(id, entry.eventType, entry.title, entry.channel, status, payloadJson, now);
+
+  return {
+    id,
+    eventType: entry.eventType,
+    title: entry.title,
+    channel: entry.channel,
+    status,
+    payloadJson,
+    createdAt: now,
+  };
+}
+
+export function listAutomationLogs(limit = 30): AutomationLog[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM automation_logs ORDER BY created_at DESC LIMIT ?")
+    .all(limit) as Record<string, unknown>[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    eventType: row.event_type as AutomationLog["eventType"],
+    title: String(row.title),
+    channel: row.channel as AutomationLog["channel"],
+    status: row.status as AutomationLog["status"],
+    payloadJson: String(row.payload_json),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export function listFacebookCampaigns(): FacebookCampaign[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM facebook_campaigns ORDER BY created_at DESC")
+    .all() as Record<string, unknown>[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    title: String(row.title),
+    campaignSlug: String(row.campaign_slug),
+    targetCategory: row.target_category as FacebookCampaign["targetCategory"],
+    captionBn: String(row.caption_bn),
+    captionEn: String(row.caption_en),
+    hashtags: String(row.hashtags),
+    ctaUrl: String(row.cta_url),
+    budgetPerDayBdt: Number(row.budget_per_day_bdt),
+    status: row.status as FacebookCampaign["status"],
+    clicks: Number(row.clicks),
+    conversions: Number(row.conversions),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export function createFacebookCampaign(input: {
+  title: string;
+  campaignSlug: string;
+  targetCategory: CategorySlug | "all";
+  captionBn: string;
+  captionEn: string;
+  hashtags: string;
+  ctaUrl: string;
+  budgetPerDayBdt: number;
+}): FacebookCampaign {
+  const db = getDb();
+  const id = `fb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO facebook_campaigns (
+      id, title, campaign_slug, target_category, caption_bn, caption_en,
+      hashtags, cta_url, budget_per_day_bdt, status, clicks, conversions, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, ?)
+  `).run(
+    id,
+    input.title,
+    input.campaignSlug,
+    input.targetCategory,
+    input.captionBn,
+    input.captionEn,
+    input.hashtags,
+    input.ctaUrl,
+    input.budgetPerDayBdt,
+    now
+  );
+
+  return listFacebookCampaigns().find((c) => c.id === id)!;
+}
+
+export function trackFacebookVisit(campaignSlug?: string): void {
+  const db = getDb();
+  if (campaignSlug) {
+    db.prepare(
+      "UPDATE facebook_campaigns SET clicks = clicks + 1 WHERE campaign_slug = ?"
+    ).run(campaignSlug);
+  }
+}

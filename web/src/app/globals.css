@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --cb-cream: #fffbf5;
+  --cb-paper: #ffffff;
+  --cb-berry: #9f1239;
+  --cb-berry-bright: #be123c;
+  --cb-amber: #b45309;
+  --cb-cocoa: #2d1810;
+  --cb-muted: #6b5349;
+  --cb-border: #f1e4d8;
+}
+
+html,
+body {
+  background-color: var(--cb-cream);
+  color: var(--cb-cocoa);
+  scroll-behavior: smooth;
+}
+
+.cb-card-shadow {
+  box-shadow: 0 10px 30px -12px rgba(45, 24, 16, 0.12);
+}
+
+.cb-pattern-bg {
+  background-image: radial-gradient(rgba(159, 18, 57, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes cbBrandShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes cbBrandFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.cb-brand-animate {
+  display: inline-block;
+  background-image: linear-gradient(
+    90deg,
+    #2d1810 0%,
+    #9f1239 30%,
+    #d97706 55%,
+    #9f1239 80%,
+    #2d1810 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    cbBrandShimmer 4.5s ease-in-out infinite,
+    cbBrandFloat 3.4s ease-in-out infinite;
+}
+
+.cb-brand-animate-light {
+  display: inline-block;
+  background-image: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #fde047 35%,
+    #fda4af 65%,
+    #ffffff 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cbBrandShimmer 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-brand-animate,
+  .cb-brand-animate-light {
+    animation: none;
+  }
+}

@@ -1,0 +1,589 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { StatusBar } from "expo-status-bar";
+import {
+  ActivityIndicator,
+  Animated,
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import {
+  API_BASE_URL,
+  askCakeBerryAgent,
+  fetchProducts,
+  placeCodOrder,
+  trackOrders,
+} from "./src/api";
+import type { CategorySlug, Locale, Order, Product } from "./src/types";
+
+type TabName = "menu" | "cart" | "agent" | "track";
+
+const CATEGORY_TITLES: Record<CategorySlug | "all", { bn: string; en: string }> = {
+  all: { bn: "সব (৩১)", en: "All (31)" },
+  "winter-cakes": { bn: "শীতের কেক", en: "Winter Cakes" },
+  "signature-cakes": { bn: "সিগনেচার কেক", en: "Signature" },
+  pastry: { bn: "পেস্ট্রি", en: "Pastry" },
+  "singara-somocha": { bn: "সিঙ্গারা-সমুচা", en: "Singara & Somocha" },
+  "food-processing": { bn: "ফুড প্রসেসিং", en: "Food Processing" },
+};
+
+export default function App() {
+  const [locale, setLocale] = useState<Locale>("bn");
+  const [tab, setTab] = useState<TabName>("menu");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [category, setCategory] = useState<CategorySlug | "all">("all");
+  const [search, setSearch] = useState("");
+
+  const [cart, setCart] = useState<Array<{ product: Product; quantity: number }>>([]);
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [area, setArea] = useState("Dhaka");
+  const [address, setAddress] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  const [agentQuery, setAgentQuery] = useState("");
+  const [agentReplies, setAgentReplies] = useState<
+    Array<{ id: string; text: string; products?: Product[] }>
+  >([]);
+  const [agentLoading, setAgentLoading] = useState(false);
+
+  const [trackQuery, setTrackQuery] = useState("");
+  const [tracked, setTracked] = useState<Order[]>([]);
+  const brandPulse = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(brandPulse, {
+          toValue: 1.05,
+          duration: 1600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(brandPulse, {
+          toValue: 1,
+          duration: 1600,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [brandPulse]);
+
+  useEffect(() => {
+    fetchProducts()
+      .then((list) => {
+        setProducts(list);
+        setErrorMsg(null);
+      })
+      .catch(() => {
+        setErrorMsg(
+          `Start CakeBerry web backend (cd web && npm run dev) so mobile can connect to ${API_BASE_URL}`
+        );
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (category !== "all" && p.category !== category) return false;
+      if (q) {
+        const hay = `${p.nameBn} ${p.nameEn} ${p.descriptionEn}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [products, category, search]);
+
+  const subtotal = useMemo(
+    () => cart.reduce((sum, item) => sum + item.product.priceBdt * item.quantity, 0),
+    [cart]
+  );
+  const deliveryFee = subtotal === 0 || subtotal >= 1200 ? 0 : 60;
+  const total = subtotal + deliveryFee;
+
+  function addToCart(product: Product) {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.product.id === product.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.product.id === product.id
+            ? { ...i, quantity: Math.min(product.stock, i.quantity + 1) }
+            : i
+        );
+      }
+      return [...prev, { product, quantity: 1 }];
+    });
+  }
+
+  async function submitCodOrder() {
+    if (!customerName.trim() || !phone.trim() || !address.trim() || cart.length === 0) {
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const order = await placeCodOrder({
+        customerName,
+        phone,
+        area,
+        address,
+        items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
+      });
+      setConfirmedOrder(order);
+      setCart([]);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Order failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function sendAgentPrompt() {
+    if (!agentQuery.trim() || agentLoading) return;
+    setAgentLoading(true);
+    try {
+      const res = await askCakeBerryAgent(agentQuery.trim());
+      setAgentReplies((prev) => [
+        ...prev,
+        {
+          id: String(Date.now()),
+          text: locale === "bn" ? res.replyBn : res.replyEn,
+          products: res.suggestedProducts,
+        },
+      ]);
+      setAgentQuery("");
+    } finally {
+      setAgentLoading(false);
+    }
+  }
+
+  async function runTrack() {
+    if (!trackQuery.trim()) return;
+    const found = await trackOrders(trackQuery.trim());
+    setTracked(found);
+  }
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
+      <StatusBar style="dark" />
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.brandRow}>
+          <Image
+            source={require("./assets/icon.jpg")}
+            style={styles.logoImg}
+          />
+          <View>
+            <Animated.Text
+              style={[styles.brand, { transform: [{ scale: brandPulse }] }]}
+            >
+              Cake Berry
+            </Animated.Text>
+            <Text style={styles.slogan}>
+              {locale === "bn"
+                ? "প্রতিটি কামড়ে মিষ্টি ভালোবাসা • রোকেয়া বেগম"
+                : "Protiti kamore misty valobasa • Rokeya Begum"}
+            </Text>
+          </View>
+        </View>
+        <Pressable
+          onPress={() => setLocale(locale === "bn" ? "en" : "bn")}
+          style={styles.langPill}
+        >
+          <Text style={styles.langText}>{locale === "bn" ? "EN" : "বাংলা"}</Text>
+        </Pressable>
+      </View>
+
+      {errorMsg && (
+        <View style={styles.banner}>
+          <Text style={styles.bannerText}>{errorMsg}</Text>
+        </View>
+      )}
+
+      {/* Body */}
+      <View style={styles.body}>
+        {tab === "menu" && (
+          <>
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={
+                locale === "bn"
+                  ? "শীতের কেক, পেস্ট্রি, সিঙ্গারা খুঁজুন..."
+                  : "Search winter cake, pastry, singara..."
+              }
+              style={styles.input}
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.catRow}
+            >
+              {(Object.keys(CATEGORY_TITLES) as Array<CategorySlug | "all">).map(
+                (cat) => (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setCategory(cat)}
+                    style={[
+                      styles.catChip,
+                      category === cat && styles.catChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.catChipText,
+                        category === cat && styles.catChipTextActive,
+                      ]}
+                    >
+                      {CATEGORY_TITLES[cat][locale]}
+                    </Text>
+                  </Pressable>
+                )
+              )}
+            </ScrollView>
+
+            {loading ? (
+              <ActivityIndicator size="large" color="#9f1239" style={{ marginTop: 32 }} />
+            ) : (
+              <FlatList
+                data={filtered}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ paddingBottom: 24 }}
+                renderItem={({ item }) => (
+                  <View style={styles.card}>
+                    <Image
+                      source={{
+                        uri: `${API_BASE_URL}${item.imageUrl ?? `/products/${item.id}.jpg`}?v=2`,
+                      }}
+                      resizeMode="contain"
+                      style={styles.productThumb}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>
+                        {locale === "bn" ? item.nameBn : item.nameEn}
+                      </Text>
+                      <Text style={styles.cardDesc} numberOfLines={2}>
+                        {locale === "bn" ? item.descriptionBn : item.descriptionEn}
+                      </Text>
+                      <Text style={styles.cardPrice}>
+                        ৳{item.priceBdt} •{" "}
+                        {locale === "bn" ? item.unitLabelBn : item.unitLabelEn}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => addToCart(item)}
+                      style={styles.addBtn}
+                    >
+                      <Text style={styles.addBtnText}>
+                        + {locale === "bn" ? "যোগ" : "Add"}
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+              />
+            )}
+          </>
+        )}
+
+        {tab === "cart" && (
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+            {confirmedOrder && (
+              <View style={styles.successBox}>
+                <Text style={styles.successTitle}>
+                  {locale === "bn" ? "অর্ডার নিশ্চিত হয়েছে!" : "Order Confirmed!"}
+                </Text>
+                <Text>
+                  {confirmedOrder.orderCode} • ৳{confirmedOrder.totalBdt} (COD)
+                </Text>
+              </View>
+            )}
+
+            {cart.map((c) => (
+              <View key={c.product.id} style={styles.card}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>
+                    {locale === "bn" ? c.product.nameBn : c.product.nameEn}
+                  </Text>
+                  <Text style={styles.cardPrice}>
+                    ৳{c.product.priceBdt} × {c.quantity}
+                  </Text>
+                </View>
+              </View>
+            ))}
+
+            <View style={styles.summaryBox}>
+              <Text style={styles.summaryText}>
+                Subtotal: ৳{subtotal} | Delivery: ৳{deliveryFee}
+              </Text>
+              <Text style={styles.summaryTotal}>Total (COD): ৳{total}</Text>
+            </View>
+
+            <TextInput
+              value={customerName}
+              onChangeText={setCustomerName}
+              placeholder={locale === "bn" ? "আপনার নাম" : "Full Name"}
+              style={styles.input}
+            />
+            <TextInput
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="017xxxxxxxx"
+              keyboardType="phone-pad"
+              style={styles.input}
+            />
+            <TextInput
+              value={area}
+              onChangeText={setArea}
+              placeholder={locale === "bn" ? "এলাকা" : "Area"}
+              style={styles.input}
+            />
+            <TextInput
+              value={address}
+              onChangeText={setAddress}
+              placeholder={locale === "bn" ? "সম্পূর্ণ ঠিকানা" : "Address"}
+              style={styles.input}
+            />
+
+            <Pressable
+              onPress={submitCodOrder}
+              disabled={submitting || cart.length === 0}
+              style={styles.primaryBtn}
+            >
+              <Text style={styles.primaryBtnText}>
+                {locale === "bn"
+                  ? "ক্যাশ অন ডেলিভারিতে অর্ডার করুন"
+                  : "Confirm Cash on Delivery Order"}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        )}
+
+        {tab === "agent" && (
+          <View style={{ flex: 1 }}>
+            <ScrollView style={{ flex: 1 }}>
+              {agentReplies.map((r) => (
+                <View key={r.id} style={styles.card}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardDesc}>{r.text}</Text>
+                    {r.products?.slice(0, 3).map((p) => (
+                      <Pressable
+                        key={p.id}
+                        onPress={() => addToCart(p)}
+                        style={{ marginTop: 6 }}
+                      >
+                        <Text style={styles.cardPrice}>
+                          + {locale === "bn" ? p.nameBn : p.nameEn} (৳{p.priceBdt})
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <TextInput
+                value={agentQuery}
+                onChangeText={setAgentQuery}
+                placeholder={
+                  locale === "bn"
+                    ? "শীতের কেক বা কম্বো জিজ্ঞেস করুন..."
+                    : "Ask CakeBerry AI..."
+                }
+                style={[styles.input, { flex: 1, marginBottom: 0 }]}
+              />
+              <Pressable onPress={sendAgentPrompt} style={styles.addBtn}>
+                <Text style={styles.addBtnText}>
+                  {locale === "bn" ? "পাঠান" : "Ask"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
+        {tab === "track" && (
+          <View>
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+              <TextInput
+                value={trackQuery}
+                onChangeText={setTrackQuery}
+                placeholder="CB-1001 or 017..."
+                style={[styles.input, { flex: 1, marginBottom: 0 }]}
+              />
+              <Pressable onPress={runTrack} style={styles.addBtn}>
+                <Text style={styles.addBtnText}>
+                  {locale === "bn" ? "খুঁজুন" : "Track"}
+                </Text>
+              </Pressable>
+            </View>
+            {tracked.map((o) => (
+              <View key={o.id} style={styles.card}>
+                <View>
+                  <Text style={styles.cardTitle}>
+                    {o.orderCode} • {o.status}
+                  </Text>
+                  <Text style={styles.cardPrice}>
+                    ৳{o.totalBdt} ({o.paymentMethod}) • {o.area}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* Bottom Tabs */}
+      <View style={styles.tabBar}>
+        {(
+          [
+            ["menu", locale === "bn" ? "মেনু" : "Menu"],
+            ["cart", `${locale === "bn" ? "কার্ট" : "Cart"} (${cart.length})`],
+            ["agent", "AI"],
+            ["track", locale === "bn" ? "ট্র্যাক" : "Track"],
+          ] as Array<[TabName, string]>
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setTab(key)}
+            style={styles.tabBtn}
+          >
+            <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#fffbf5" },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#ffffff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f1e4d8",
+  },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  logoImg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+  },
+  brand: { fontSize: 21, fontWeight: "700", color: "#9f1239" },
+  slogan: { fontSize: 10, color: "#6b5349" },
+  langPill: {
+    backgroundColor: "#9f1239",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  langText: { color: "#ffffff", fontWeight: "700", fontSize: 12 },
+  banner: { backgroundColor: "#fef3c7", padding: 10 },
+  bannerText: { fontSize: 12, color: "#78350f" },
+  body: { flex: 1, padding: 14 },
+  input: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#f1e4d8",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    fontSize: 14,
+  },
+  catRow: { maxHeight: 42, marginBottom: 10 },
+  catChip: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#f1e4d8",
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginRight: 8,
+  },
+  catChipActive: { backgroundColor: "#9f1239", borderColor: "#9f1239" },
+  catChipText: { fontSize: 12, fontWeight: "600", color: "#2d1810" },
+  catChipTextActive: { color: "#ffffff" },
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#f1e4d8",
+    borderRadius: 18,
+    padding: 12,
+    marginBottom: 10,
+  },
+  productThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 14,
+    backgroundColor: "#fffbf5",
+  },
+  cardTitle: { fontSize: 15, fontWeight: "700", color: "#2d1810" },
+  cardDesc: { fontSize: 12, color: "#6b5349", marginTop: 2 },
+  cardPrice: { fontSize: 13, fontWeight: "700", color: "#9f1239", marginTop: 4 },
+  addBtn: {
+    backgroundColor: "#9f1239",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    justifyContent: "center",
+  },
+  addBtnText: { color: "#ffffff", fontWeight: "700", fontSize: 12 },
+  summaryBox: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#f1e4d8",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+  },
+  summaryText: { fontSize: 12, color: "#6b5349" },
+  summaryTotal: { fontSize: 16, fontWeight: "700", color: "#9f1239", marginTop: 4 },
+  primaryBtn: {
+    backgroundColor: "#9f1239",
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  primaryBtnText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  successBox: {
+    backgroundColor: "#ecfdf5",
+    borderWidth: 1,
+    borderColor: "#6ee7b7",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+  },
+  successTitle: { fontWeight: "700", color: "#065f46" },
+  tabBar: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderTopColor: "#f1e4d8",
+    backgroundColor: "#ffffff",
+    paddingVertical: 10,
+  },
+  tabBtn: { flex: 1, alignItems: "center" },
+  tabText: { fontSize: 12, fontWeight: "600", color: "#6b5349" },
+  tabTextActive: { color: "#9f1239", fontWeight: "700" },
+});

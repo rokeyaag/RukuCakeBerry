@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { runCakeBerryAgent } from "../agent";
+import {
+  buildFacebookCatalogFeed,
+  generateAndSaveFacebookCampaign,
+  triggerOrderCreatedAutomation,
+} from "../automation";
+import {
+  createOrder,
+  getOrderByCodeOrId,
+  listAutomationLogs,
+  listProducts,
+  resetDbForTests,
+  updateOrderStatus,
+} from "../db";
+
+describe("CakeBerry Backend, Agentic AI & Automation", () => {
+  beforeEach(() => {
+    process.env.CAKEBERRY_DB_PATH = ":memory:";
+    resetDbForTests();
+  });
+
+  it("seeds all 31 products across winter cakes, pastry, singara-somocha, food processing, and Gellary specials", () => {
+    const products = listProducts({ includeInactive: true });
+    assert.equal(products.length, 31);
+
+    const winterCakes = listProducts({ category: "winter-cakes" });
+    const pastries = listProducts({ category: "pastry" });
+    const snacks = listProducts({ category: "singara-somocha" });
+    const processing = listProducts({ category: "food-processing" });
+
+    assert.equal(winterCakes.length, 8);
+    assert.equal(pastries.length, 8);
+    assert.equal(snacks.length, 6);
+    assert.equal(processing.length, 4);
+  });
+
+  it("creates a COD order with Facebook UTM attribution, deducts stock, and triggers automation", () => {
+    const { order, lowStockProducts } = createOrder({
+      customerName: "Ayesha Rahman",
+      phone: "01711223344",
+      address: "House 12, Road 4, Dhanmondi",
+      area: "Dhanmondi",
+      utmSource: "facebook",
+      utmMedium: "boost",
+      utmCampaign: "winter-khejur-gur-2026",
+      items: [
+        { productId: "cb-01", quantity: 1 },
+        { productId: "cb-19", quantity: 2 },
+      ],
+    });
+
+    assert.equal(order.paymentMethod, "COD");
+    assert.equal(order.sourceChannel, "facebook");
+    assert.equal(order.subtotalBdt, 750 + 240);
+    assert.equal(order.deliveryFeeBdt, 60);
+    assert.equal(order.totalBdt, 1050);
+
+    const logs = triggerOrderCreatedAutomation(order, lowStockProducts);
+    assert.ok(logs.length >= 2);
+    assert.equal(listAutomationLogs().length >= 2, true);
+
+    const updated = updateOrderStatus(order.orderCode, "preparing");
+    assert.equal(updated?.status, "preparing");
+
+    const found = getOrderByCodeOrId("01711223344");
+    assert.equal(found?.orderCode, order.orderCode);
+  });
+
+  it("runs CakeBerry Agentic AI for winter cakes, custom cake quotes, and Facebook drafts", async () => {
+    const winterReply = await runCakeBerryAgent("siter cake ki ki ache?");
+    assert.ok(winterReply.suggestedProducts.length > 0);
+    assert.ok(
+      winterReply.suggestedProducts.some((p) => p.category === "winter-cakes")
+    );
+
+    const quoteReply = await runCakeBerryAgent("2 pound chocolate birthday cake koto?");
+    assert.ok(quoteReply.customCakeQuote);
+    assert.equal(quoteReply.customCakeQuote?.weightPound, 2);
+
+    const fbReply = await runCakeBerryAgent("facebook boost post likhe dao");
+    assert.ok(fbReply.fbPostDraft);
+    assert.ok(fbReply.fbPostDraft?.utmUrl.includes("utm_source=facebook"));
+  });
+
+  it("generates Facebook boost campaigns and Meta catalog feed with 31 items", () => {
+    const { campaign } = generateAndSaveFacebookCampaign({
+      targetCategory: "singara-somocha",
+      budgetPerDayBdt: 500,
+    });
+    assert.ok(campaign.ctaUrl.includes("utm_source=facebook"));
+
+    const feed = buildFacebookCatalogFeed("http://localhost:3000");
+    assert.equal(feed.totalItems, 31);
+    assert.equal(feed.items.length, 31);
+  });
+});

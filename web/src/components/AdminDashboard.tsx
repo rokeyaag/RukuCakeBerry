@@ -1,0 +1,557 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowLeft,
+  Check,
+  Copy,
+  ExternalLink,
+  Facebook,
+  Package,
+  RefreshCw,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import { BRAND_INFO, CATEGORY_LABELS, ORDER_STATUS_LABELS } from "@/lib/i18n";
+import type {
+  AutomationLog,
+  CategorySlug,
+  FacebookCampaign,
+  Locale,
+  Order,
+  OrderStatus,
+  Product,
+} from "@/lib/types";
+
+interface AutomationMetrics {
+  totalOrders: number;
+  totalRevenueBdt: number;
+  facebookOrders: number;
+  lowStockCount: number;
+  totalProducts: number;
+}
+
+export function AdminDashboard() {
+  const [locale, setLocale] = useState<Locale>("bn");
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [campaigns, setCampaigns] = useState<FacebookCampaign[]>([]);
+  const [logs, setLogs] = useState<AutomationLog[]>([]);
+  const [metrics, setMetrics] = useState<AutomationMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [fbCategory, setFbCategory] = useState<CategorySlug | "all">("winter-cakes");
+  const [fbBudget, setFbBudget] = useState(400);
+  const [generatingFb, setGeneratingFb] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [ordRes, prodRes, autoRes] = await Promise.all([
+        fetch("/api/orders"),
+        fetch("/api/products?includeInactive=true"),
+        fetch("/api/automation"),
+      ]);
+      const ordJson = await ordRes.json();
+      const prodJson = await prodRes.json();
+      const autoJson = await autoRes.json();
+
+      setOrders((ordJson.orders ?? []) as Order[]);
+      setProducts((prodJson.products ?? []) as Product[]);
+      setCampaigns((autoJson.campaigns ?? []) as FacebookCampaign[]);
+      setLogs((autoJson.logs ?? []) as AutomationLog[]);
+      setMetrics((autoJson.metrics ?? null) as AutomationMetrics | null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  async function changeOrderStatus(idOrCode: string, status: OrderStatus) {
+    await fetch("/api/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idOrCode, status }),
+    });
+    await loadAll();
+  }
+
+  async function adjustProductStock(id: string, nextStock: number) {
+    await fetch("/api/products", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, stock: Math.max(0, nextStock) }),
+    });
+    await loadAll();
+  }
+
+  async function generateFbCampaign() {
+    setGeneratingFb(true);
+    try {
+      await fetch("/api/automation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate_fb_campaign",
+          targetCategory: fbCategory,
+          budgetPerDayBdt: fbBudget,
+        }),
+      });
+      await loadAll();
+    } finally {
+      setGeneratingFb(false);
+    }
+  }
+
+  async function runDailyDigest() {
+    await fetch("/api/automation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "run_daily_digest" }),
+    });
+    await loadAll();
+  }
+
+  function copyCaption(id: string, text: string) {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  }
+
+  const statuses: OrderStatus[] = [
+    "pending",
+    "confirmed",
+    "preparing",
+    "out_for_delivery",
+    "delivered",
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#fffbf5] pb-16">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#f1e4d8] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#f1e4d8] px-3 py-1.5 text-xs font-semibold text-[#2d1810] hover:border-[#9f1239]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {locale === "bn" ? "স্টোরফ্রন্টে ফিরুন" : "Back to Store"}
+            </Link>
+            <img
+              src="/cakeberry-logo.jpg?v=2"
+              alt="CakeBerry Logo"
+              className="h-16 w-16 shrink-0 rounded-full object-cover shadow-md"
+            />
+            <div>
+              <h1 className="text-lg font-bold text-[#2d1810]">
+                {BRAND_INFO.name} —{" "}
+                {locale === "bn"
+                  ? "রোকেয়া বেগমের মালিক ও অটোমেশন প্যানেল"
+                  : "Rokeya Begum's Owner & Automation Hub"}
+              </h1>
+              <p className="text-xs text-[#6b5349]">
+                {locale === "bn"
+                  ? "অর্ডার ম্যানেজমেন্ট • ফেসবুক বুস্ট ও ট্র্যাফিক • অটোমেশন লগ • ৩১ আইটেম স্টক"
+                  : "COD Orders • Facebook Page Boosts • Automation Workflows • 31-Item Inventory"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-xl border border-[#f1e4d8] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setLocale("bn")}
+                className={`rounded-lg px-2.5 py-1 ${
+                  locale === "bn" ? "bg-[#9f1239] text-white" : "text-[#6b5349]"
+                }`}
+              >
+                বাংলা
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                className={`rounded-lg px-2.5 py-1 ${
+                  locale === "en" ? "bg-[#9f1239] text-white" : "text-[#6b5349]"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={loadAll}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2d1810] px-3 py-2 text-xs font-semibold text-white"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              {locale === "bn" ? "রিফ্রেশ" : "Refresh"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
+        {/* KPI Row */}
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[#f1e4d8] bg-white p-4 cb-card-shadow">
+            <div className="text-xs font-semibold text-[#6b5349]">
+              {locale === "bn" ? "মোট অর্ডার (COD)" : "Total Orders (COD)"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-[#2d1810]">
+              {metrics?.totalOrders ?? 0}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[#f1e4d8] bg-white p-4 cb-card-shadow">
+            <div className="text-xs font-semibold text-[#6b5349]">
+              {locale === "bn" ? "মোট বিক্রি" : "Total Revenue"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-[#9f1239]">
+              ৳{metrics?.totalRevenueBdt ?? 0}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="text-xs font-semibold text-blue-900">
+              {locale === "bn" ? "ফেসবুক থেকে অর্ডার" : "Facebook-Attributed Orders"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-blue-700">
+              {metrics?.facebookOrders ?? 0}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="text-xs font-semibold text-amber-900">
+              {locale === "bn" ? "মেনু আইটেম / লো স্টক" : "Menu Items / Low Stock"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-amber-800">
+              {metrics?.totalProducts ?? 31} / {metrics?.lowStockCount ?? 0}
+            </div>
+          </div>
+        </section>
+
+        {/* Facebook Page Growth & Boost Hub */}
+        <section className="rounded-3xl border border-blue-200 bg-white p-6 cb-card-shadow space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f1e4d8] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                <Facebook className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-[#2d1810]">
+                  {locale === "bn"
+                    ? "ফেসবুক পেজ পোস্টিং ও বুস্ট অটোমেশন"
+                    : "Facebook Page Post & Boost Studio"}
+                </h2>
+                <p className="text-xs text-[#6b5349]">
+                  {locale === "bn"
+                    ? "পোস্ট ও বুস্ট লিংক তৈরি করুন — কাস্টমার ক্লিক করলেই সরাসরি ওয়েবপেজে আসবে এবং ক্লিক/অর্ডার ট্র্যাক হবে"
+                    : "Generate bilingual FB posts with UTM links that funnel customers straight to CakeBerry and track conversions"}
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="/api/facebook/catalog"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Meta Catalog JSON ({metrics?.totalProducts ?? 31} Items)
+            </a>
+          </div>
+
+          {/* Generator Controls */}
+          <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-[#fffbf5] p-4 border border-[#f1e4d8]">
+            <div>
+              <label className="block text-xs font-semibold text-[#6b5349] mb-1">
+                {locale === "bn" ? "ক্যাটাগরি বেছে নিন" : "Target Category"}
+              </label>
+              <select
+                value={fbCategory}
+                onChange={(e) =>
+                  setFbCategory(e.target.value as CategorySlug | "all")
+                }
+                className="rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
+              >
+                {Object.entries(CATEGORY_LABELS).map(([slug, label]) => (
+                  <option key={slug} value={slug}>
+                    {label[locale]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#6b5349] mb-1">
+                {locale === "bn" ? "দৈনিক বুস্ট বাজেট (৳)" : "Daily Boost Budget (৳)"}
+              </label>
+              <input
+                type="number"
+                min={100}
+                step={50}
+                value={fbBudget}
+                onChange={(e) => setFbBudget(Number(e.target.value))}
+                className="w-36 rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={generatingFb}
+              onClick={generateFbCampaign}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              <Sparkles className="h-4 w-4" />
+              {locale === "bn"
+                ? "নতুন FB বুস্ট পোস্ট তৈরি করুন"
+                : "Generate FB Boost Campaign"}
+            </button>
+          </div>
+
+          {/* Active Campaigns */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {campaigns.map((camp) => {
+              const captionText =
+                locale === "bn" ? camp.captionBn : camp.captionEn;
+              return (
+                <div
+                  key={camp.id}
+                  className="rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold text-[#2d1810]">
+                        {camp.title}
+                      </div>
+                      <div className="text-[11px] text-[#6b5349]">
+                        Budget: ৳{camp.budgetPerDayBdt}/day • Clicks:{" "}
+                        <strong>{camp.clicks}</strong> • Orders:{" "}
+                        <strong className="text-emerald-700">
+                          {camp.conversions}
+                        </strong>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 uppercase">
+                      {camp.status}
+                    </span>
+                  </div>
+
+                  <p className="whitespace-pre-line rounded-xl bg-white p-3 text-xs text-[#2d1810] border border-[#f1e4d8]">
+                    {captionText}
+                  </p>
+                  <div className="text-[11px] text-blue-700 font-medium break-all">
+                    {camp.hashtags}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyCaption(camp.id, `${captionText}\n\n${camp.hashtags}`)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#f1e4d8] bg-white px-2.5 py-1.5 text-xs font-semibold hover:border-blue-500"
+                    >
+                      {copiedId === camp.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedId === camp.id
+                        ? locale === "bn"
+                          ? "কপি হয়েছে"
+                          : "Copied"
+                        : locale === "bn"
+                        ? "পোস্ট কপি করুন"
+                        : "Copy Post"}
+                    </button>
+                    <Link
+                      href={camp.ctaUrl}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {locale === "bn" ? "লিংক টেস্ট করুন" : "Test Landing Link"}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Orders + Automation Logs */}
+        <section className="grid gap-6 lg:grid-cols-12">
+          {/* COD Orders */}
+          <div className="lg:col-span-7 rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-[#9f1239]" />
+                <h2 className="text-lg font-bold text-[#2d1810]">
+                  {locale === "bn" ? "লাইভ COD অর্ডার কিউ" : "Live COD Orders"}
+                </h2>
+              </div>
+              <span className="text-xs text-[#6b5349]">
+                {orders.length} {locale === "bn" ? "টি অর্ডার" : "orders"}
+              </span>
+            </div>
+
+            {orders.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#f1e4d8] p-6 text-center text-sm text-[#6b5349]">
+                {locale === "bn"
+                  ? "এখনো কোনো অর্ডার আসেনি। স্টোরফ্রন্ট থেকে একটি টেস্ট অর্ডার দিয়ে দেখুন!"
+                  : "No orders yet. Place a test COD order from the storefront!"}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {orders.map((order) => (
+                  <div
+                    key={order.id}
+                    className="rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4 text-xs space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold text-sm text-[#2d1810]">
+                        {order.orderCode} • {order.customerName} ({order.phone})
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-blue-100 px-2 py-0.5 font-semibold text-blue-900">
+                          {order.sourceChannel}
+                        </span>
+                        <span className="font-bold text-[#9f1239]">
+                          ৳{order.totalBdt} COD
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-[#6b5349]">
+                      {order.area} — {order.address}
+                    </div>
+                    <div className="text-[#2d1810]">
+                      {order.items
+                        .map((i) => `${i.quantity}× ${i.nameEn}`)
+                        .join(", ")}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {statuses.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => changeOrderStatus(order.orderCode, st)}
+                          className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                            order.status === st
+                              ? "bg-[#9f1239] text-white"
+                              : "border border-[#f1e4d8] bg-white text-[#6b5349] hover:border-[#9f1239]"
+                          }`}
+                        >
+                          {ORDER_STATUS_LABELS[st][locale]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Automation Engine Logs */}
+          <div className="lg:col-span-5 rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Zap className="h-5 w-5 text-amber-600" />
+                <h2 className="text-lg font-bold text-[#2d1810]">
+                  {locale === "bn" ? "অটোমেশন ইঞ্জিন লগ" : "Automation Engine"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={runDailyDigest}
+                className="inline-flex items-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+              >
+                <Activity className="h-3.5 w-3.5" />
+                {locale === "bn" ? "ডেইলি ডাইজেস্ট চালান" : "Run Digest"}
+              </button>
+            </div>
+
+            <div className="max-h-[440px] space-y-2.5 overflow-y-auto pr-1">
+              {logs.length === 0 ? (
+                <p className="text-xs text-[#6b5349]">
+                  {locale === "bn"
+                    ? "অর্ডার বা ফেসবুক ক্যাম্পেইন চালালে অটোমেশন লগ এখানে দেখা যাবে।"
+                    : "Automation executions (kitchen tickets, SMS/WhatsApp drafts, FB posts) appear here."}
+                </p>
+              ) : (
+                logs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-[#f1e4d8] bg-[#fffbf5] p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#2d1810]">{log.title}</span>
+                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        {log.channel}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#6b5349] truncate">
+                      {log.payloadJson}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 31-Item Inventory Manager */}
+        <section className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
+          <h2 className="mb-4 text-lg font-bold text-[#2d1810]">
+            {locale === "bn"
+              ? `৩১টি প্রোডাক্ট ইনভেন্টরি (${products.length} টি)`
+              : `31-Item Catalog & Stock Manager (${products.length})`}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {products.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-3 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-bold text-[#2d1810]">
+                    {locale === "bn" ? p.nameBn : p.nameEn}
+                  </div>
+                  <div className="text-[#9f1239] font-semibold">৳{p.priceBdt}</div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => adjustProductStock(p.id, p.stock - 1)}
+                    className="rounded-lg border border-[#f1e4d8] bg-white px-2 py-1 font-bold"
+                  >
+                    -
+                  </button>
+                  <span
+                    className={`min-w-6 text-center font-bold ${
+                      p.stock <= 5 ? "text-rose-700" : "text-[#2d1810]"
+                    }`}
+                  >
+                    {p.stock}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => adjustProductStock(p.id, p.stock + 5)}
+                    className="rounded-lg border border-[#f1e4d8] bg-white px-2 py-1 font-bold"
+                  >
+                    +5
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
