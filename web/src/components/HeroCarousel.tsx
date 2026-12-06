@@ -203,7 +203,7 @@ export function HeroCarousel({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-300 px-3.5 py-2 text-xs font-bold text-[#2d1810] shadow-sm transition hover:bg-white"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
-                  {locale === "bn" ? "কার্টে যোগ করুন" : "Add to Cart"}
+                  {locale === "bn" ? "অর্ডার করুন" : "Order Now"}
                 </button>
                 <a
                   href="#menu"
