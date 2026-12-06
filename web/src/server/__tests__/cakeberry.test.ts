@@ -9,14 +9,18 @@ import {
 import {
   addProductReview,
   createOrder,
+  createProduct,
+  getFacebookConfig,
   getOrderByCodeOrId,
   getProductById,
   listAutomationLogs,
   listProductReviews,
   listProducts,
   resetDbForTests,
+  saveFacebookConfig,
   updateOrderStatus,
 } from "../db";
+import { runProductFacebookAgent } from "../fb-agent";
 
 describe("CakeBerry Backend, Agentic AI & Automation", () => {
   beforeEach(() => {
@@ -122,5 +126,37 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     });
     assert.equal(afterReview.reviewCount, before.reviewCount + 1);
     assert.equal(listProductReviews("cb-01").length, 1);
+  });
+
+  it("uploads a new product and runs Agentic AI Facebook auto-post workflow", async () => {
+    const product = createProduct({
+      nameBn: "পাটিসাপটা পিঠা",
+      nameEn: "Patishapta Pitha",
+      descriptionBn: "খাঁটি ক্ষীর ও খেজুর গুড়ের পাটিসাপটা।",
+      descriptionEn: "Authentic winter Patishapta Pitha with khoya and Khejur Gur.",
+      category: "winter-cakes",
+      priceBdt: 260,
+      unitLabelBn: "৬ পিস",
+      unitLabelEn: "6 pcs",
+      stock: 20,
+      isWinterSpecial: true,
+    });
+
+    assert.ok(product.id.startsWith("cb-"));
+    const fbResult = await runProductFacebookAgent(product, { tone: "offer" });
+    assert.equal(fbResult.mode, "preview_queued");
+    assert.equal(fbResult.publishedLive, false);
+    assert.ok(fbResult.utmUrl.includes(`product=${product.id}`));
+    assert.ok(fbResult.captionBn.includes("পাটিসাপটা পিঠা"));
+    assert.equal(fbResult.toolsUsed.length, 4);
+
+    saveFacebookConfig({
+      pageId: "123456789",
+      pageAccessToken: "test-token",
+      publicBaseUrl: "https://cakeberry.example",
+    });
+    const cfg = getFacebookConfig();
+    assert.equal(cfg.configured, true);
+    assert.equal(cfg.pageId, "123456789");
   });
 });

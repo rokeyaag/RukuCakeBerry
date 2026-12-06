@@ -18,12 +18,14 @@ import { BRAND_INFO, CATEGORY_LABELS, ORDER_STATUS_LABELS } from "@/lib/i18n";
 import type {
   AutomationLog,
   CategorySlug,
+  FacebookAutoPostResult,
   FacebookCampaign,
   Locale,
   Order,
   OrderStatus,
   Product,
 } from "@/lib/types";
+import { ProductUploadStudio } from "./ProductUploadStudio";
 
 interface AutomationMetrics {
   totalOrders: number;
@@ -46,6 +48,9 @@ export function AdminDashboard() {
   const [fbBudget, setFbBudget] = useState(400);
   const [generatingFb, setGeneratingFb] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [postingProductId, setPostingProductId] = useState<string | null>(null);
+  const [externalAutoPostResult, setExternalAutoPostResult] =
+    useState<FacebookAutoPostResult | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -116,6 +121,25 @@ export function AdminDashboard() {
       body: JSON.stringify({ action: "run_daily_digest" }),
     });
     await loadAll();
+  }
+
+  async function autoPostExistingProduct(productId: string) {
+    setPostingProductId(productId);
+    try {
+      const res = await fetch("/api/facebook/post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, tone: "warm" }),
+      });
+      if (res.ok) {
+        const result = (await res.json()) as FacebookAutoPostResult;
+        setExternalAutoPostResult(result);
+        await loadAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } finally {
+      setPostingProductId(null);
+    }
   }
 
   function copyCaption(id: string, text: string) {
@@ -234,6 +258,13 @@ export function AdminDashboard() {
             </div>
           </div>
         </section>
+
+        {/* Upload New Product + Agentic AI Facebook Auto-Poster */}
+        <ProductUploadStudio
+          locale={locale}
+          onProductCreated={loadAll}
+          externalAutoPostResult={externalAutoPostResult}
+        />
 
         {/* Facebook Page Growth & Boost Hub */}
         <section className="rounded-3xl border border-blue-200 bg-white p-6 cb-card-shadow space-y-5">
@@ -525,6 +556,19 @@ export function AdminDashboard() {
                   <div className="text-[#9f1239] font-semibold">৳{p.priceBdt}</div>
                 </div>
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={postingProductId === p.id}
+                    onClick={() => autoPostExistingProduct(p.id)}
+                    title={
+                      locale === "bn"
+                        ? "Agentic AI দিয়ে FB পোস্ট করুন"
+                        : "AI Auto-Post to Facebook"
+                    }
+                    className="rounded-lg bg-blue-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {postingProductId === p.id ? "..." : "FB"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => adjustProductStock(p.id, p.stock - 1)}

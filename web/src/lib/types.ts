@@ -152,3 +152,22 @@ export interface AgentChatResponse {
   };
   toolsUsed: AgentToolTrace[];
 }
+
+export interface FacebookIntegrationConfig {
+  pageId: string;
+  pageAccessToken: string;
+  publicBaseUrl: string;
+  configured: boolean;
+}
+
+export interface FacebookAutoPostResult {
+  publishedLive: boolean;
+  mode: "live_graph_api" | "preview_queued";
+  facebookPostId?: string;
+  errorMessage?: string;
+  campaign: FacebookCampaign;
+  captionBn: string;
+  captionEn: string;
+  utmUrl: string;
+  toolsUsed: AgentToolTrace[];
+}

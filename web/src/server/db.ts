@@ -6,6 +6,7 @@ import type {
   AutomationLog,
   CategorySlug,
   FacebookCampaign,
+  FacebookIntegrationConfig,
   Order,
   OrderItemInput,
   OrderItemRecord,
@@ -136,6 +137,11 @@ function initSchema(db: DatabaseSync): void {
       clicks INTEGER NOT NULL DEFAULT 0,
       conversions INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
     );
   `);
 
@@ -823,4 +829,128 @@ export function addProductReview(input: {
     },
     product: updatedProduct,
   };
+}
+
+export function createProduct(input: {
+  nameBn: string;
+  nameEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  category: CategorySlug;
+  priceBdt: number;
+  unitLabelBn: string;
+  unitLabelEn: string;
+  stock: number;
+  isWinterSpecial?: boolean;
+  isFeatured?: boolean;
+  imageUrl?: string;
+}): Product {
+  const db = getDb();
+  const countRow = db.prepare("SELECT COUNT(*) as cnt FROM products").get() as {
+    cnt: number;
+  };
+  const nextNum = countRow.cnt + 1;
+  const id = `cb-${String(nextNum).padStart(2, "0")}-${Date.now().toString().slice(-4)}`;
+  const slugBase = input.nameEn
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const slug = `${slugBase || "cake-berry-item"}-${Date.now().toString().slice(-4)}`;
+
+  const artworkByCat: Record<CategorySlug, Product["artwork"]> = {
+    "winter-cakes": "winter-cake",
+    "signature-cakes": "celebration-cake",
+    pastry: "pastry",
+    "singara-somocha": "singara",
+    "food-processing": "pantry",
+  };
+  const colorByCat: Record<CategorySlug, string> = {
+    "winter-cakes": "#b45309",
+    "signature-cakes": "#9f1239",
+    pastry: "#be123c",
+    "singara-somocha": "#d97706",
+    "food-processing": "#7c2d12",
+  };
+
+  const imageUrl = input.imageUrl ?? "/products/cb-01.jpg";
+  const tags = [
+    input.category,
+    ...(input.isWinterSpecial ? ["winter"] : []),
+    ...input.nameEn.toLowerCase().split(/\s+/).slice(0, 4),
+  ];
+
+  db.prepare(`
+    INSERT INTO products (
+      id, slug, category, name_bn, name_en, description_bn, description_en,
+      price_bdt, unit_label_bn, unit_label_en, is_winter_special, is_featured,
+      stock, prep_minutes, artwork, image_url, accent_color, sold_count, rating, review_count, tags_json, active
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 5.0, 0, ?, 1)
+  `).run(
+    id,
+    slug,
+    input.category,
+    input.nameBn.trim(),
+    input.nameEn.trim(),
+    input.descriptionBn.trim(),
+    input.descriptionEn.trim(),
+    Math.max(10, Math.round(input.priceBdt)),
+    input.unitLabelBn.trim(),
+    input.unitLabelEn.trim(),
+    input.isWinterSpecial ? 1 : 0,
+    input.isFeatured ? 1 : 0,
+    Math.max(0, Math.round(input.stock)),
+    30,
+    artworkByCat[input.category],
+    imageUrl,
+    colorByCat[input.category],
+    JSON.stringify(tags)
+  );
+
+  return getProductById(id)!;
+}
+
+export function getFacebookConfig(): FacebookIntegrationConfig {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      "SELECT key, value FROM app_settings WHERE key IN ('fb_page_id', 'fb_page_access_token', 'public_base_url')"
+    )
+    .all() as Array<{ key: string; value: string }>;
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+
+  const pageId = (map.get("fb_page_id") ?? process.env.FB_PAGE_ID ?? "").trim();
+  const pageAccessToken = (
+    map.get("fb_page_access_token") ??
+    process.env.FB_PAGE_ACCESS_TOKEN ??
+    ""
+  ).trim();
+  const publicBaseUrl = (
+    map.get("public_base_url") ??
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    "http://localhost:3000"
+  ).trim();
+
+  return {
+    pageId,
+    pageAccessToken,
+    publicBaseUrl,
+    configured: Boolean(pageId && pageAccessToken),
+  };
+}
+
+export function saveFacebookConfig(input: {
+  pageId: string;
+  pageAccessToken: string;
+  publicBaseUrl?: string;
+}): FacebookIntegrationConfig {
+  const db = getDb();
+  const upsert = db.prepare(
+    "INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+  );
+  upsert.run("fb_page_id", input.pageId.trim());
+  upsert.run("fb_page_access_token", input.pageAccessToken.trim());
+  if (input.publicBaseUrl !== undefined) {
+    upsert.run("public_base_url", input.publicBaseUrl.trim() || "http://localhost:3000");
+  }
+  return getFacebookConfig();
 }
