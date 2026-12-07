@@ -16,7 +16,7 @@ export default async function AdminPage() {
   return (
     <AdminDashboard
       initialUsername={session.username}
-      initialUsingStarterPassword={isUsingStarterPassword()}
+      initialUsingStarterPassword={isUsingStarterPassword(session.username)}
     />
   );
 }

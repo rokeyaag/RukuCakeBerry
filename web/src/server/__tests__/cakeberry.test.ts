@@ -3,6 +3,10 @@ import { beforeEach, describe, it } from "node:test";
 import { runCakeBerryAgent } from "../agent";
 import {
   createOwnerSessionToken,
+  getOrCreateInviteCode,
+  listOwnerUsers,
+  registerOwnerUser,
+  resetOwnerPassword,
   updateOwnerCredentials,
   verifyOwnerCredentials,
   verifyOwnerSessionToken,
@@ -228,5 +232,63 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
       clientKey: "test-rotate-new",
     });
     assert.equal(newAccept.ok, true);
+  });
+
+  it("supports invite-guarded registration and recovery-code password reset", () => {
+    const wrongInvite = registerOwnerUser({
+      fullName: "Intruder",
+      username: "intruder1",
+      password: "Password123",
+      inviteCode: "WRONG-INV-CODE",
+      clientKey: "reg-wrong",
+    });
+    assert.equal(wrongInvite.ok, false);
+    if (!wrongInvite.ok) {
+      assert.equal(wrongInvite.status, 401);
+    }
+
+    const invite = getOrCreateInviteCode();
+    const reg = registerOwnerUser({
+      fullName: "Nusrat Manager",
+      username: "nusrat",
+      contact: "01711223344",
+      password: "ManagerPass!2026",
+      inviteCode: invite,
+      clientKey: "reg-ok",
+    });
+    assert.equal(reg.ok, true);
+    if (!reg.ok) return;
+    assert.ok(reg.recoveryCode.startsWith("RUKU-REC-"));
+    assert.ok(listOwnerUsers().some((u) => u.username === "nusrat"));
+
+    const badReset = resetOwnerPassword({
+      username: "nusrat",
+      recoveryCode: "RUKU-REC-0000-0000",
+      newPassword: "ResetPass!99",
+      clientKey: "rst-bad",
+    });
+    assert.equal(badReset.ok, false);
+
+    const okReset = resetOwnerPassword({
+      username: "nusrat",
+      recoveryCode: reg.recoveryCode,
+      newPassword: "ResetPass!99",
+      clientKey: "rst-ok",
+    });
+    assert.equal(okReset.ok, true);
+
+    const oldLogin = verifyOwnerCredentials({
+      username: "nusrat",
+      password: "ManagerPass!2026",
+      clientKey: "login-old-after-reset",
+    });
+    assert.equal(oldLogin.ok, false);
+
+    const newLogin = verifyOwnerCredentials({
+      username: "nusrat",
+      password: "ResetPass!99",
+      clientKey: "login-new-after-reset",
+    });
+    assert.equal(newLogin.ok, true);
   });
 });

@@ -75,14 +75,26 @@ export function AdminDashboard({
   const [savingSecurity, setSavingSecurity] = useState(false);
   const [securityMsg, setSecurityMsg] = useState<string | null>(null);
   const [securityErr, setSecurityErr] = useState<string | null>(null);
+  const [inviteCode, setInviteCode] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [teamUsers, setTeamUsers] = useState<
+    Array<{
+      id: string;
+      username: string;
+      fullName: string;
+      role: string;
+      contact: string;
+    }>
+  >([]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ordRes, prodRes, autoRes] = await Promise.all([
+      const [ordRes, prodRes, autoRes, secRes] = await Promise.all([
         fetch("/api/orders"),
         fetch("/api/products?includeInactive=true"),
         fetch("/api/automation"),
+        fetch("/api/auth/security"),
       ]);
       if (ordRes.status === 401 || autoRes.status === 401) {
         router.refresh();
@@ -91,12 +103,20 @@ export function AdminDashboard({
       const ordJson = await ordRes.json();
       const prodJson = await prodRes.json();
       const autoJson = await autoRes.json();
+      const secJson = secRes.ok ? await secRes.json() : null;
 
       setOrders((ordJson.orders ?? []) as Order[]);
       setProducts((prodJson.products ?? []) as Product[]);
       setCampaigns((autoJson.campaigns ?? []) as FacebookCampaign[]);
       setLogs((autoJson.logs ?? []) as AutomationLog[]);
       setMetrics((autoJson.metrics ?? null) as AutomationMetrics | null);
+      if (secJson) {
+        if (secJson.inviteCode) setInviteCode(String(secJson.inviteCode));
+        if (secJson.starterRecoveryCode) {
+          setRecoveryCode(String(secJson.starterRecoveryCode));
+        }
+        setTeamUsers(secJson.users ?? []);
+      }
     } finally {
       setLoading(false);
     }
@@ -783,6 +803,124 @@ export function AdminDashboard({
                 : "Update Credentials"}
             </button>
           </form>
+
+          {/* Invite & Recovery Codes + Team List */}
+          <div className="mt-6 grid gap-4 border-t border-[#f1e4d8] pt-5 md:grid-cols-2">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-amber-950">
+                  {locale === "bn"
+                    ? "অ্যাডমিন রেজিস্ট্রেশন ইনভাইট কোড"
+                    : "Admin Registration Invite Code"}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const r = await fetch("/api/auth/security", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "rotate_invite" }),
+                    });
+                    const d = await r.json();
+                    if (d.inviteCode) setInviteCode(String(d.inviteCode));
+                  }}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  {locale === "bn" ? "নতুন কোড" : "Rotate"}
+                </button>
+              </div>
+              <p className="text-[11px] text-amber-900/80">
+                {locale === "bn"
+                  ? "লগইন পেজের 'রেজিস্ট্রেশন' ট্যাব থেকে নতুন ম্যানেজার অ্যাকাউন্ট খুলতে এই কোডটি প্রয়োজন হবে:"
+                  : "Share this code only with trusted managers to register via the Register tab:"}
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2">
+                <span className="font-mono font-bold text-[#2d1810]">
+                  {inviteCode || "..."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => inviteCode && copyCaption("inv-code", inviteCode)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-amber-800 px-2.5 py-1 text-[10px] font-bold text-white"
+                >
+                  {copiedId === "inv-code" ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedId === "inv-code" ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-blue-950">
+                  {locale === "bn"
+                    ? "পাসওয়ার্ড রিসেট রিকভারি কোড"
+                    : "Password Reset Recovery Code"}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const r = await fetch("/api/auth/security", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "rotate_recovery" }),
+                    });
+                    const d = await r.json();
+                    if (d.recoveryCode) setRecoveryCode(String(d.recoveryCode));
+                  }}
+                  className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-900 hover:bg-blue-100"
+                >
+                  {locale === "bn" ? "নতুন রিকভারি কোড" : "Generate New"}
+                </button>
+              </div>
+              <p className="text-[11px] text-blue-900/80">
+                {locale === "bn"
+                  ? "পাসওয়ার্ড ভুলে গেলে 'পাসওয়ার্ড রিসেট' ট্যাবে এই কোড দিয়ে পাসওয়ার্ড পুনরুদ্ধার করা যাবে:"
+                  : "Save this code safely — use it in the Reset Password tab if you ever forget your password:"}
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2">
+                <span className="font-mono font-bold text-[#2d1810]">
+                  {recoveryCode ??
+                    (locale === "bn"
+                      ? "নতুন কোড তৈরি করতে ডানে ক্লিক করুন"
+                      : "Click Generate New to view a fresh code")}
+                </span>
+                {recoveryCode && (
+                  <button
+                    type="button"
+                    onClick={() => copyCaption("rec-code", recoveryCode)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-2.5 py-1 text-[10px] font-bold text-white"
+                  >
+                    {copiedId === "rec-code" ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copiedId === "rec-code" ? "Copied" : "Copy"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {teamUsers.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-[#6b5349]">
+              <span className="font-bold text-[#2d1810]">
+                {locale === "bn" ? "নিবন্ধিত অ্যাকাউন্ট:" : "Registered Accounts:"}
+              </span>
+              {teamUsers.map((u) => (
+                <span
+                  key={u.id}
+                  className="rounded-full border border-[#f1e4d8] bg-[#fffbf5] px-2.5 py-0.5 font-semibold text-[#2d1810]"
+                >
+                  @{u.username} ({u.fullName} • {u.role})
+                </span>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

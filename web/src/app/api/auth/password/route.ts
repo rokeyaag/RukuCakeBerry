@@ -26,7 +26,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const updated = updateOwnerCredentials(parsed.data);
+    const updated = updateOwnerCredentials({
+      currentUsername: auth.session.username,
+      ...parsed.data,
+    });
     if (!updated.ok) {
       return NextResponse.json({ error: updated.error }, { status: 400 });
     }
