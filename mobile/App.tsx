@@ -225,13 +225,14 @@ export default function App() {
             source={require("./assets/icon.jpg")}
             style={styles.logoImg}
           />
-          <View>
+          <View style={{ flex: 1, flexShrink: 1 }}>
             <Animated.Text
+              numberOfLines={1}
               style={[styles.brand, { transform: [{ scale: brandPulse }] }]}
             >
               RukuCakeBerry
             </Animated.Text>
-            <Text style={styles.slogan}>
+            <Text numberOfLines={2} style={styles.slogan}>
               {locale === "bn"
                 ? "প্রতিটি কামড়ে মিষ্টি ভালোবাসা • রোকেয়া বেগম"
                 : "Protiti kamore misty valobasa • Rokeya Begum"}
@@ -646,11 +647,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f1e4d8",
   },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  brandRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, marginRight: 8 },
   logoImg: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
   },
   brand: { fontSize: 21, fontWeight: "700", color: "#9f1239" },
   slogan: { fontSize: 10, color: "#6b5349" },

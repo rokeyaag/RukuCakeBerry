@@ -181,14 +181,14 @@ export function ProductUploadStudio({
   }
 
   return (
-    <section className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow space-y-6">
+    <section className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f1e4d8] pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#9f1239] text-white">
-            <Bot className="h-6 w-6" />
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9f1239] text-white">
+            <Bot className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-[#2d1810]">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-[#2d1810]">
               {locale === "bn"
                 ? "নতুন প্রোডাক্ট আপলোড + Agentic AI ফেসবুক অটো-পোস্ট"
                 : "Upload New Product + Agentic AI Facebook Auto-Poster"}
@@ -219,13 +219,13 @@ export function ProductUploadStudio({
         </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Left: Product Upload + AI Auto-Post Form */}
         <form
           onSubmit={handleUploadSubmit}
-          className="lg:col-span-7 space-y-3 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4"
+          className="min-w-0 lg:col-span-7 space-y-3 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-3.5 sm:p-4"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#9f1239]/40 bg-white text-[10px] font-semibold text-[#9f1239] hover:border-[#9f1239]">
               {imagePreview ? (
                 <img
@@ -419,7 +419,7 @@ export function ProductUploadStudio({
         </form>
 
         {/* Right: Facebook Page API Connection + How-To Guide */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="min-w-0 lg:col-span-5 space-y-4">
           <form
             onSubmit={handleSaveFacebookConfig}
             className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5"
@@ -517,7 +517,7 @@ export function ProductUploadStudio({
 
               {autoPostResult && (
                 <>
-                  <p className="whitespace-pre-line rounded-xl bg-white p-2.5 text-[11px] text-[#2d1810] border border-emerald-200">
+                  <p className="whitespace-pre-line rounded-xl bg-white p-2.5 text-[11px] text-[#2d1810] border border-emerald-200 [overflow-wrap:anywhere]">
                     {locale === "bn"
                       ? autoPostResult.captionBn
                       : autoPostResult.captionEn}

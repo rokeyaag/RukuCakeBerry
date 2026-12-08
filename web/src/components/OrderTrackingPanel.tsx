@@ -147,14 +147,14 @@ export function OrderTrackingPanel({
   }
 
   return (
-    <div className="rounded-3xl border border-[#f1e4d8] bg-white p-5 cb-card-shadow">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-900">
+    <div className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-5 cb-card-shadow">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-900">
             <PackageSearch className="h-5 w-5" />
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-[#2d1810]">{t.trackTitle}</h3>
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-[#2d1810]">{t.trackTitle}</h3>
             <p className="text-xs text-[#6b5349]">
               {locale === "bn"
                 ? "লাইভ টাইমলাইন, আইটেম রিসিট ও ডেলিভারি আপডেট"
@@ -182,12 +182,12 @@ export function OrderTrackingPanel({
           value={trackInput}
           onChange={(e) => setTrackInput(e.target.value)}
           placeholder={t.trackPlaceholder}
-          className="flex-1 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] px-4 py-2.5 text-sm outline-none focus:border-[#9f1239]"
+          className="min-w-0 flex-1 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] px-3.5 sm:px-4 py-2.5 text-sm outline-none focus:border-[#9f1239]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="rounded-2xl bg-[#2d1810] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#4a2b1f] disabled:opacity-60"
+          className="shrink-0 rounded-2xl bg-[#2d1810] px-3.5 sm:px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#4a2b1f] disabled:opacity-60"
         >
           {loading ? "..." : t.trackButton}
         </button>
@@ -236,7 +236,7 @@ export function OrderTrackingPanel({
                       </div>
                     </div>
 
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
                           ord.status === "delivered"
@@ -335,7 +335,7 @@ export function OrderTrackingPanel({
                     <div className="font-bold text-[#2d1810]">
                       {locale === "bn" ? "ডেলিভারি তথ্য" : "Delivery Details"}
                     </div>
-                    <div className="flex items-center gap-1.5 text-[#6b5349]">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#6b5349]">
                       <User className="h-3.5 w-3.5 shrink-0 text-[#9f1239]" />
                       <span>{ord.customerName}</span>
                       <span>•</span>

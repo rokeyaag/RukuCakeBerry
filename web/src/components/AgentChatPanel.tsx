@@ -97,18 +97,18 @@ export function AgentChatPanel({
   }
 
   return (
-    <div className="rounded-3xl border border-[#f1e4d8] bg-white p-5 cb-card-shadow">
-      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#f1e4d8] pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#9f1239] text-white">
-            <Bot className="h-6 w-6" />
+    <div className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-5 cb-card-shadow">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-2 sm:gap-3 border-b border-[#f1e4d8] pb-3.5 sm:pb-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9f1239] text-white">
+            <Bot className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-[#2d1810]">{t.agentTitle}</h3>
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-[#2d1810]">{t.agentTitle}</h3>
             <p className="text-xs text-[#6b5349]">{t.agentSubtitle}</p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 border border-amber-200">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold text-amber-800 border border-amber-200">
           <Sparkles className="h-3.5 w-3.5" /> Agentic AI
         </span>
       </div>
@@ -128,16 +128,16 @@ export function AgentChatPanel({
       </div>
 
       {/* Conversation Feed */}
-      <div className="mb-4 max-h-96 space-y-3 overflow-y-auto pr-1">
+      <div className="mb-4 max-h-80 sm:max-h-96 space-y-3 overflow-y-auto pr-1">
         {turns.map((turn) => (
           <div
             key={turn.id}
-            className={`flex flex-col ${
+            className={`flex min-w-0 flex-col ${
               turn.role === "user" ? "items-end" : "items-start"
             }`}
           >
             <div
-              className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm leading-relaxed [overflow-wrap:anywhere] ${
                 turn.role === "user"
                   ? "bg-[#9f1239] text-white"
                   : "bg-[#fffbf5] border border-[#f1e4d8] text-[#2d1810]"
@@ -176,9 +176,9 @@ export function AgentChatPanel({
 
             {/* Facebook Post Draft Card */}
             {turn.response?.fbPostDraft && (
-              <div className="mt-2 w-full max-w-lg rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-950">
+              <div className="mt-2 w-full max-w-lg overflow-hidden rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-950">
                 <div className="font-bold mb-1">📘 Facebook Boost Caption Draft</div>
-                <p className="whitespace-pre-line">
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]">
                   {locale === "bn"
                     ? turn.response.fbPostDraft.captionBn
                     : turn.response.fbPostDraft.captionEn}
@@ -244,12 +244,12 @@ export function AgentChatPanel({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={t.agentPlaceholder}
-          className="flex-1 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] px-4 py-3 text-sm outline-none focus:border-[#9f1239]"
+          className="min-w-0 flex-1 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm outline-none focus:border-[#9f1239]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-2xl bg-[#9f1239] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#be123c] disabled:opacity-60"
+          className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-[#9f1239] px-4 sm:px-5 py-2.5 sm:py-3 text-sm font-semibold text-white transition hover:bg-[#be123c] disabled:opacity-60"
         >
           <Send className="h-4 w-4" />
           <span className="hidden sm:inline">{t.agentSend}</span>

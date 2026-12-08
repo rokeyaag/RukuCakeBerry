@@ -16,6 +16,7 @@ body {
   background-color: var(--cb-cream);
   color: var(--cb-cocoa);
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 .cb-card-shadow {

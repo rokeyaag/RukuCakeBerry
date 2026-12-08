@@ -161,8 +161,8 @@ export function HeroCarousel({
       aria-label="Featured RukuCakeBerry Carousel"
       className="border-b border-[#f1e4d8] bg-[#fffbf5]"
     >
-      <div className="mx-auto max-w-7xl px-4 py-2">
-        <div className="relative overflow-hidden rounded-3xl border border-[#2d1810]/15 bg-[#2d1810] px-4 py-3 sm:px-6 sm:py-4 shadow-xl">
+      <div className="mx-auto max-w-7xl px-3 sm:px-4 py-2">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#2d1810]/15 bg-[#2d1810] px-3.5 py-3 sm:px-6 sm:py-4 shadow-xl">
           {/* 100% Full-Card Blurred Photo Backdrop + Color-Matched Scrim */}
           <img
             key={`card-bg-${current.product.id}`}
@@ -171,11 +171,11 @@ export function HeroCarousel({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-90 transition duration-500"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#2d1810]/90 via-[#5a1426]/65 to-[#2d1810]/15" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b md:bg-gradient-to-r from-[#2d1810]/90 via-[#5a1426]/75 to-[#2d1810]/25" />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-4 md:grid-cols-2 md:gap-6">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-3 sm:gap-4 md:grid-cols-2 md:gap-6">
             {/* Left 50%: Color-Matched Crisp Text, Actions & Controls */}
-            <div className="flex flex-col justify-between space-y-2.5">
+            <div className="order-2 md:order-1 min-w-0 flex flex-col justify-between space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-3 py-0.5 text-[11px] font-bold text-[#2d1810] shadow-xs">
                   <Sparkles className="h-3 w-3" />
@@ -215,8 +215,8 @@ export function HeroCarousel({
               </div>
 
               {/* Compact Thumbnails + Dots + Arrows inline on Left */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5">
                   {slides.map((slide, idx) => (
                     <button
                       key={slide.product.id}
@@ -238,7 +238,7 @@ export function HeroCarousel({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <div className="hidden sm:flex items-center gap-1">
                     {slides.map((slide, idx) => (
                       <button
@@ -275,7 +275,7 @@ export function HeroCarousel({
             </div>
 
             {/* Right 50%: Full Uncropped Picture Floating Over Seamless Blurred Card */}
-            <div className="relative flex h-44 w-full items-center justify-center sm:h-48 md:h-52">
+            <div className="order-1 md:order-2 relative flex h-36 w-full items-center justify-center sm:h-48 md:h-52">
               <img
                 key={current.product.id}
                 src={`${current.product.imageUrl ?? `/products/${current.product.id}.jpg`}?v=2`}

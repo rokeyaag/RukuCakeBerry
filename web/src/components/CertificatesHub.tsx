@@ -201,26 +201,29 @@ export function CertificatesHub({
   }
 
   return (
-    <div className="min-h-screen bg-[#fffbf5] text-[#2d1810]">
+    <div className="min-h-screen overflow-x-clip bg-[#fffbf5] text-[#2d1810]">
       {/* Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-[#f1e4d8] bg-[#fffbf5]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#f1e4d8] bg-white px-3 py-1.5 text-xs font-semibold hover:border-[#9f1239] hover:text-[#9f1239]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#f1e4d8] bg-white px-2.5 sm:px-3 py-1.5 text-xs font-semibold hover:border-[#9f1239] hover:text-[#9f1239]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {locale === "bn" ? "মেনুতে ফিরুন" : "Back to Store"}
+              <span className="hidden sm:inline">
+                {locale === "bn" ? "মেনুতে ফিরুন" : "Back to Store"}
+              </span>
+              <span className="sm:hidden">{locale === "bn" ? "মেনু" : "Store"}</span>
             </Link>
             <img
               src="/cakeberry-logo.jpg?v=3"
               alt="RukuCakeBerry Logo"
-              className="h-10 w-10 rounded-full object-cover shadow-sm"
+              className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover shadow-sm"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="cb-brand-animate text-base sm:text-lg font-extrabold">
+                <span className="cb-brand-animate truncate text-sm sm:text-lg font-extrabold">
                   {BRAND_INFO.name}
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
@@ -228,14 +231,14 @@ export function CertificatesHub({
                   {locale === "bn" ? "স্বীকৃতি ও সনদ" : "Verified Credentials"}
                 </span>
               </div>
-              <p className="text-[11px] text-[#6b5349]">
+              <p className="truncate text-[10px] sm:text-[11px] text-[#6b5349]">
                 {BRAND_INFO.websiteDomain} •{" "}
                 {locale === "bn" ? BRAND_INFO.ownerBn : BRAND_INFO.ownerEn}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div className="flex items-center rounded-lg border border-[#f1e4d8] bg-white p-0.5 text-[11px] font-semibold">
               <button
                 type="button"
@@ -272,10 +275,13 @@ export function CertificatesHub({
                   });
                 }, 60);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9f1239] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#be123c]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9f1239] px-3 sm:px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#be123c]"
             >
               {isOwner ? <Plus className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-              {locale === "bn" ? "সার্টিফিকেট যোগ করুন" : "Add Certificate"}
+              <span className="hidden sm:inline">
+                {locale === "bn" ? "সার্টিফিকেট যোগ করুন" : "Add Certificate"}
+              </span>
+              <span className="sm:hidden">{locale === "bn" ? "যোগ করুন" : "Add"}</span>
             </button>
           </div>
         </div>
@@ -283,7 +289,7 @@ export function CertificatesHub({
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:py-8">
         {/* Hero Banner */}
-        <section className="rounded-3xl border border-[#f1e4d8] bg-gradient-to-br from-[#2d1810] via-[#4a1826] to-[#9f1239] p-6 sm:p-8 text-[#fffbf5] shadow-lg">
+        <section className="rounded-3xl border border-[#f1e4d8] bg-gradient-to-br from-[#2d1810] via-[#4a1826] to-[#9f1239] p-4 sm:p-8 text-[#fffbf5] shadow-lg">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-amber-200">
@@ -527,7 +533,7 @@ export function CertificatesHub({
                     <option value="award">{CERT_CATEGORY_LABELS.award[locale]}</option>
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
                       {locale === "bn" ? "সনদ নম্বর" : "Certificate No"}
@@ -724,9 +730,12 @@ export function CertificatesHub({
       {showLoginModal && (
         <div
           onClick={() => setShowLoginModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs"
         >
-          <div onClick={(e) => e.stopPropagation()} className="relative">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl"
+          >
             <button
               type="button"
               onClick={() => setShowLoginModal(false)}
@@ -750,11 +759,11 @@ export function CertificatesHub({
       {zoomCert && zoomCert.imageUrl && (
         <div
           onClick={() => setZoomCert(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-3xl bg-white p-4 shadow-2xl"
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-3 sm:p-4 shadow-2xl"
           >
             <div className="mb-3 flex items-center justify-between gap-4 border-b border-[#f1e4d8] pb-2">
               <div>

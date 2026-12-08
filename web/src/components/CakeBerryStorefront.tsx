@@ -291,29 +291,30 @@ export function CakeBerryStorefront({
   ];
 
   return (
-    <div className="min-h-screen pb-20 md:pb-0">
+    <div className="min-h-screen overflow-x-clip pb-24 md:pb-0">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#f1e4d8] bg-[#fffbf5]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
             <img
               src="/cakeberry-logo.jpg?v=3"
               alt="RukuCakeBerry Logo"
               width={44}
               height={44}
-              className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover shadow-sm"
+              className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover shadow-sm"
             />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="cb-brand-animate text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="cb-brand-animate truncate text-sm sm:text-lg font-extrabold tracking-tight leading-tight">
                   {BRAND_INFO.name}
                 </span>
-                <span className="hidden sm:inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-[#9f1239]">
+                <span className="hidden sm:inline-flex shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-[#9f1239]">
                   {locale === "bn" ? BRAND_INFO.ownerBn : BRAND_INFO.ownerEn}
                 </span>
               </div>
-              <p className="text-[10px] leading-tight text-[#6b5349]">
-                {locale === "bn" ? BRAND_INFO.sloganBn : BRAND_INFO.sloganBanglish} • {BRAND_INFO.websiteDomain}
+              <p className="truncate text-[10px] leading-tight text-[#6b5349]">
+                {locale === "bn" ? BRAND_INFO.sloganBn : BRAND_INFO.sloganBanglish}
+                <span className="hidden sm:inline"> • {BRAND_INFO.websiteDomain}</span>
               </p>
             </div>
           </div>
@@ -347,21 +348,21 @@ export function CakeBerryStorefront({
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Mobile Certificates Quick Button */}
             <Link
               href="/certificates"
               className="inline-flex md:hidden items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950"
             >
               <Award className="h-3.5 w-3.5 text-amber-700" />
-              <span>{locale === "bn" ? "সনদ" : "Certs"}</span>
+              <span className="hidden xs:inline">{locale === "bn" ? "সনদ" : "Certs"}</span>
             </Link>
             {/* Bilingual Switcher */}
-            <div className="flex items-center rounded-lg border border-[#f1e4d8] bg-white p-0.5 text-[11px] font-semibold">
+            <div className="flex items-center rounded-lg border border-[#f1e4d8] bg-white p-0.5 text-[10px] sm:text-[11px] font-semibold">
               <button
                 type="button"
                 onClick={() => toggleLocale("bn")}
-                className={`rounded-md px-2 py-0.5 transition ${
+                className={`rounded-md px-1.5 sm:px-2 py-0.5 transition ${
                   locale === "bn"
                     ? "bg-[#9f1239] text-white"
                     : "text-[#6b5349] hover:text-[#2d1810]"
@@ -372,7 +373,7 @@ export function CakeBerryStorefront({
               <button
                 type="button"
                 onClick={() => toggleLocale("en")}
-                className={`rounded-md px-2 py-0.5 transition ${
+                className={`rounded-md px-1.5 sm:px-2 py-0.5 transition ${
                   locale === "en"
                     ? "bg-[#9f1239] text-white"
                     : "text-[#6b5349] hover:text-[#2d1810]"
@@ -386,7 +387,7 @@ export function CakeBerryStorefront({
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex items-center gap-1.5 rounded-lg bg-[#9f1239] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#be123c]"
+              className="relative inline-flex items-center gap-1 sm:gap-1.5 rounded-lg bg-[#9f1239] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#be123c]"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">৳{subtotalBdt}</span>
@@ -468,51 +469,51 @@ export function CakeBerryStorefront({
 
       {/* Hero Section */}
       <section className="cb-pattern-bg border-b border-[#f1e4d8]">
-        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-4 md:grid-cols-12 md:py-5 items-center">
-          <div className="md:col-span-7 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="mx-auto grid max-w-7xl gap-4 sm:gap-5 px-3 sm:px-4 py-4 md:grid-cols-12 md:py-5 items-center">
+          <div className="md:col-span-7 min-w-0 space-y-3">
+            <div className="flex items-center gap-3 sm:gap-4">
               <img
                 src="/cakeberry-logo.jpg?v=3"
                 alt="RukuCakeBerry Homemade Bakery & Foods"
                 width={112}
                 height={112}
-                className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-full object-cover shadow-md"
+                className="h-16 w-16 sm:h-24 sm:w-24 md:h-28 md:w-28 shrink-0 rounded-full object-cover shadow-md"
               />
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-[#9f1239]">
-                  <Sparkles className="h-3 w-3" />
-                  {t.heroBadge}
+              <div className="min-w-0 space-y-1.5 sm:space-y-2">
+                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-semibold text-[#9f1239]">
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t.heroBadge}</span>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-bold leading-tight text-[#2d1810]">
+                <h1 className="text-2xl sm:text-4xl font-bold leading-tight text-[#2d1810]">
                   <span className="cb-brand-animate font-extrabold">{BRAND_INFO.name}</span>
-                  <span className="mt-1 block text-base sm:text-lg font-semibold text-[#9f1239]">
+                  <span className="mt-0.5 sm:mt-1 block text-sm sm:text-lg font-semibold text-[#9f1239]">
                     {t.heroTitle}
                   </span>
                 </h1>
               </div>
             </div>
-            <p className="max-w-2xl text-sm sm:text-base text-[#6b5349] leading-relaxed">
+            <p className="max-w-2xl text-xs sm:text-base text-[#6b5349] leading-relaxed">
               {t.heroSubtitle}
             </p>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2 sm:gap-2.5">
               <a
                 href="#menu"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#9f1239] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-[#be123c]"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-[#9f1239] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-[#be123c]"
               >
                 <ShoppingBag className="h-4 w-4" />
                 {t.ctaOrderNow}
               </a>
               <a
                 href="#agent"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#f1e4d8] bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#2d1810] transition hover:border-[#9f1239] hover:text-[#9f1239]"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-[#f1e4d8] bg-white px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#2d1810] transition hover:border-[#9f1239] hover:text-[#9f1239]"
               >
                 <Bot className="h-4 w-4 text-[#9f1239]" />
                 {t.ctaAskAgent}
               </a>
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-900 transition hover:bg-blue-100"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-900 transition hover:bg-blue-100"
               >
                 <Facebook className="h-4 w-4" />
                 {locale === "bn" ? "ফেসবুক ও অটোমেশন হাব" : "FB & Automation Hub"}
@@ -536,9 +537,9 @@ export function CakeBerryStorefront({
           </div>
 
           {/* Right Highlight Card (100% full width/height + CakeBerry color-matched) */}
-          <div className="md:col-span-5 h-full w-full">
-            <div className="flex h-full w-full flex-col justify-between rounded-3xl border border-[#9f1239]/30 bg-gradient-to-br from-[#9f1239] via-[#7c112f] to-[#2d1810] p-4 text-[#fffbf5] shadow-xl space-y-3">
-              <div className="flex items-center justify-between gap-2">
+          <div className="md:col-span-5 h-full w-full min-w-0">
+            <div className="flex h-full w-full flex-col justify-between rounded-3xl border border-[#9f1239]/30 bg-gradient-to-br from-[#9f1239] via-[#7c112f] to-[#2d1810] p-3.5 sm:p-4 text-[#fffbf5] shadow-xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3 py-0.5 text-[11px] font-bold text-[#2d1810] shadow-xs">
                   <Snowflake className="h-3 w-3" />
                   {locale === "bn" ? "শীতের স্পেশাল কালেকশন" : "Winter Special Highlights"}
@@ -547,7 +548,7 @@ export function CakeBerryStorefront({
                   {BRAND_INFO.facebookPageHandle}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 {products
                   .filter((p) => p.isWinterSpecial && p.isFeatured)
                   .slice(0, 4)
@@ -556,7 +557,7 @@ export function CakeBerryStorefront({
                       key={item.id}
                       type="button"
                       onClick={() => addToCart(item)}
-                      className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-2.5 text-left backdrop-blur-xs transition hover:border-amber-300/70 hover:bg-white/20"
+                      className="group min-w-0 flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-2.5 text-left backdrop-blur-xs transition hover:border-amber-300/70 hover:bg-white/20"
                     >
                       <div className="text-xs font-bold text-white line-clamp-2 group-hover:text-amber-200">
                         {locale === "bn" ? item.nameBn : item.nameEn}
@@ -579,10 +580,10 @@ export function CakeBerryStorefront({
       </section>
 
       {/* Main 31-Item Menu Section */}
-      <section id="menu" className="mx-auto max-w-7xl px-4 py-4">
+      <section id="menu" className="mx-auto max-w-7xl px-3 sm:px-4 py-4">
         <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#2d1810]">
+            <h2 className="text-lg sm:text-2xl font-bold text-[#2d1810]">
               {locale === "bn"
                 ? "RukuCakeBerry-এর 31টি স্পেশাল আইটেম"
                 : "RukuCakeBerry 31-Item Signature Menu"}
@@ -594,8 +595,8 @@ export function CakeBerryStorefront({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-72">
+          <div className="flex w-full flex-col sm:flex-row sm:items-center gap-2 md:w-auto">
+            <div className="relative w-full sm:w-64 lg:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b5349]" />
               <input
                 type="text"
@@ -609,7 +610,7 @@ export function CakeBerryStorefront({
             <button
               type="button"
               onClick={() => setWinterOnly((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                 winterOnly
                   ? "border-amber-500 bg-amber-100 text-amber-950"
                   : "border-[#f1e4d8] bg-white text-[#2d1810] hover:border-amber-400"
@@ -622,7 +623,7 @@ export function CakeBerryStorefront({
         </div>
 
         {/* Category Tabs */}
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1.5">
           {categoryKeys.map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -643,13 +644,13 @@ export function CakeBerryStorefront({
         </div>
 
         {/* Product Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {filteredProducts.map((product) => {
             const inCart = cart.find((i) => i.product.id === product.id);
             return (
               <article
                 key={product.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#f1e4d8] bg-white p-4 cb-card-shadow transition hover:-translate-y-0.5"
+                className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#f1e4d8] bg-white p-3.5 sm:p-4 cb-card-shadow transition hover:-translate-y-0.5"
               >
                 <div>
                   <div className="relative overflow-hidden rounded-2xl border border-[#f1e4d8] bg-[#fffbf5]">
@@ -657,7 +658,7 @@ export function CakeBerryStorefront({
                       src={`${product.imageUrl ?? `/products/${product.id}.jpg`}?v=2`}
                       alt={locale === "bn" ? product.nameBn : product.nameEn}
                       loading="lazy"
-                      className="aspect-square w-full object-contain bg-[#fffbf5] transition duration-300 hover:scale-[1.03]"
+                      className="aspect-[4/3] sm:aspect-square w-full object-contain bg-[#fffbf5] transition duration-300 hover:scale-[1.03]"
                     />
                     {product.isWinterSpecial && (
                       <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-100/95 px-2.5 py-1 text-[10px] font-bold text-amber-900 border border-amber-300">
@@ -768,8 +769,8 @@ export function CakeBerryStorefront({
       />
 
       {/* Agentic AI & Order Tracking Section */}
-      <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-12">
-        <div id="agent" className="lg:col-span-7">
+      <section className="mx-auto grid max-w-7xl gap-5 sm:gap-6 px-3 sm:px-4 py-6 sm:py-8 lg:grid-cols-12">
+        <div id="agent" className="min-w-0 lg:col-span-7">
           <AgentChatPanel
             locale={locale}
             onAddProduct={(p) => addToCart(p)}
@@ -777,7 +778,7 @@ export function CakeBerryStorefront({
           />
         </div>
 
-        <div id="track" className="lg:col-span-5 space-y-6">
+        <div id="track" className="min-w-0 lg:col-span-5 space-y-6">
           <OrderTrackingPanel
             locale={locale}
             autoTrackCode={placedOrder?.orderCode}
@@ -1002,21 +1003,22 @@ export function CakeBerryStorefront({
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs">
           <div className="flex h-full w-full max-w-md flex-col bg-[#fffbf5] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#f1e4d8] bg-white px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#f1e4d8] bg-white px-4 sm:px-5 py-3.5 sm:py-4">
               <div>
-                <h3 className="text-lg font-bold text-[#2d1810]">{t.cartTitle}</h3>
+                <h3 className="text-base sm:text-lg font-bold text-[#2d1810]">{t.cartTitle}</h3>
                 <p className="text-xs text-[#6b5349]">{t.codBadge}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
+                aria-label="Close cart"
                 className="rounded-xl p-2 hover:bg-stone-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               {placedOrder && (
                 <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
                   <div className="flex items-center gap-2 font-bold">
@@ -1183,8 +1185,8 @@ export function CakeBerryStorefront({
 
       {/* Product Reviews Modal */}
       {reviewProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[#f1e4d8] bg-[#fffbf5] p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#f1e4d8] bg-[#fffbf5] p-4 sm:p-5 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-[#f1e4d8] pb-3">
               <div>
                 <h3 className="text-base font-bold text-[#2d1810]">
@@ -1296,7 +1298,7 @@ export function CakeBerryStorefront({
       )}
 
       {/* Mobile PWA Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[#f1e4d8] bg-white/95 py-2 text-[11px] font-semibold text-[#6b5349] backdrop-blur md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[#f1e4d8] bg-white/95 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-[10px] sm:text-[11px] font-semibold text-[#6b5349] backdrop-blur md:hidden">
         <a href="#" className="flex flex-col items-center gap-0.5 text-[#9f1239]">
           <Home className="h-4 w-4" />
           <span>{t.navHome}</span>

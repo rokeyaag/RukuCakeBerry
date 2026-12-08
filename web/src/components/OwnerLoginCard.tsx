@@ -302,20 +302,20 @@ export function OwnerLoginCard({
   }
 
   const card = (
-    <div className="w-full max-w-md rounded-3xl border border-[#f1e4d8] bg-white p-6 sm:p-7 cb-card-shadow">
+    <div className="w-full max-w-md rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-7 cb-card-shadow">
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <img
             src="/cakeberry-logo.jpg?v=3"
             alt="RukuCakeBerry Logo"
-            className="h-12 w-12 rounded-full object-cover shadow-sm"
+            className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-full object-cover shadow-sm"
           />
-          <div>
-            <div className="cb-brand-animate text-lg font-extrabold">
+          <div className="min-w-0">
+            <div className="cb-brand-animate truncate text-base sm:text-lg font-extrabold">
               {BRAND_INFO.name}
             </div>
-            <div className="text-[11px] text-[#6b5349]">
+            <div className="truncate text-[11px] text-[#6b5349]">
               {BRAND_INFO.websiteDomain}
             </div>
           </div>
@@ -616,7 +616,7 @@ export function OwnerLoginCard({
               : "Create a new account with your password and an 8-digit 2nd-step PIN."}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-[#2d1810]">
                 {locale === "bn" ? "পুরো নাম *" : "Full Name *"}
@@ -663,7 +663,7 @@ export function OwnerLoginCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-[#2d1810]">
                 {locale === "bn" ? "পাসওয়ার্ড (৬+) *" : "Password (6+) *"}
@@ -777,7 +777,7 @@ export function OwnerLoginCard({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-[#2d1810]">
                 {locale === "bn" ? "নতুন পাসওয়ার্ড *" : "New Password *"}
@@ -857,7 +857,7 @@ export function OwnerLoginCard({
       )}
 
       {!compact && (
-        <div className="mt-5 flex items-center justify-between border-t border-[#f1e4d8] pt-4 text-xs">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#f1e4d8] pt-4 text-xs">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 font-semibold text-[#6b5349] hover:text-[#9f1239]"
@@ -878,7 +878,7 @@ export function OwnerLoginCard({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center cb-pattern-bg px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center cb-pattern-bg px-3 py-6 sm:px-4 sm:py-10">
       {card}
     </div>
   );

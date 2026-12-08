@@ -76,15 +76,15 @@ export function CustomerReviewsSection({
   }
 
   return (
-    <section id="reviews" className="mx-auto max-w-7xl px-4 py-6">
-      <div className="rounded-3xl border border-[#f1e4d8] bg-white p-5 sm:p-6 cb-card-shadow">
+    <section id="reviews" className="mx-auto max-w-7xl px-3 sm:px-4 py-6">
+      <div className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#f1e4d8] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
               <Star className="h-5 w-5 fill-amber-500 text-amber-600" />
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-[#2d1810]">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold text-[#2d1810]">
                 {locale === "bn"
                   ? "কাস্টমার রিভিউ ও রেটিং"
                   : "Customer Reviews & Ratings"}
@@ -100,7 +100,7 @@ export function CustomerReviewsSection({
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Recent Reviews Grid */}
-          <div className="lg:col-span-7 grid gap-3 sm:grid-cols-2">
+          <div className="min-w-0 lg:col-span-7 grid gap-3 sm:grid-cols-2">
             {reviews.slice(0, 6).map((rev) => (
               <div
                 key={rev.id}
@@ -131,7 +131,7 @@ export function CustomerReviewsSection({
           {/* Direct Review Submission Box */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-5 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4 space-y-3"
+            className="min-w-0 lg:col-span-5 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4 space-y-3"
           >
             <div className="flex items-center gap-2 text-sm font-bold text-[#2d1810]">
               <MessageSquarePlus className="h-4 w-4 text-[#9f1239]" />

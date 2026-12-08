@@ -253,31 +253,34 @@ export function AdminDashboard({
   ];
 
   return (
-    <div className="min-h-screen bg-[#fffbf5] pb-16">
+    <div className="min-h-screen overflow-x-clip bg-[#fffbf5] pb-16">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#f1e4d8] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+      <header className="md:sticky md:top-0 z-30 border-b border-[#f1e4d8] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-3 sm:px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#f1e4d8] px-3 py-1.5 text-xs font-semibold text-[#2d1810] hover:border-[#9f1239]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#f1e4d8] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#2d1810] hover:border-[#9f1239]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {locale === "bn" ? "স্টোরফ্রন্টে ফিরুন" : "Back to Store"}
+              <span className="hidden sm:inline">
+                {locale === "bn" ? "স্টোরফ্রন্টে ফিরুন" : "Back to Store"}
+              </span>
+              <span className="sm:hidden">{locale === "bn" ? "মেনু" : "Store"}</span>
             </Link>
             <img
               src="/cakeberry-logo.jpg?v=2"
               alt="RukuCakeBerry Logo"
-              className="h-16 w-16 shrink-0 rounded-full object-cover shadow-md"
+              className="h-10 w-10 sm:h-14 sm:w-14 shrink-0 rounded-full object-cover shadow-md"
             />
-            <div>
-              <h1 className="text-lg font-bold text-[#2d1810]">
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-lg font-bold text-[#2d1810] leading-snug">
                 {BRAND_INFO.name} —{" "}
                 {locale === "bn"
                   ? "রোকেয়া বেগমের মালিক ও অটোমেশন প্যানেল"
                   : "Rokeya Begum's Owner & Automation Hub"}
               </h1>
-              <p className="text-xs text-[#6b5349]">
+              <p className="text-[11px] sm:text-xs text-[#6b5349] truncate">
                 {locale === "bn"
                   ? "অর্ডার ম্যানেজমেন্ট • ফেসবুক বুস্ট ও ট্র্যাফিক • অটোমেশন লগ • 31 আইটেম স্টক"
                   : "COD Orders • Facebook Page Boosts • Automation Workflows • 31-Item Inventory"}
@@ -285,7 +288,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
             <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
               @{ownerUsername}
@@ -330,7 +333,7 @@ export function AdminDashboard({
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
+      <main className="mx-auto max-w-7xl space-y-6 sm:space-y-8 px-3 sm:px-4 py-5 sm:py-8">
         {(usingStarterPassword || usingStarterPin) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <div className="flex items-center gap-2 font-semibold">
@@ -350,7 +353,7 @@ export function AdminDashboard({
           </div>
         )}
         {/* KPI Row */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#f1e4d8] bg-white p-4 cb-card-shadow">
             <div className="text-xs font-semibold text-[#6b5349]">
               {locale === "bn" ? "মোট অর্ডার (COD)" : "Total Orders (COD)"}
@@ -393,14 +396,14 @@ export function AdminDashboard({
         />
 
         {/* Facebook Page Growth & Boost Hub */}
-        <section className="rounded-3xl border border-blue-200 bg-white p-6 cb-card-shadow space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f1e4d8] pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white">
-                <Facebook className="h-6 w-6" />
+        <section className="rounded-3xl border border-blue-200 bg-white p-4 sm:p-6 cb-card-shadow space-y-4 sm:space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-[#f1e4d8] pb-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                <Facebook className="h-5 w-5 sm:h-6 sm:w-6" />
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-[#2d1810]">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-[#2d1810]">
                   {locale === "bn"
                     ? "ফেসবুক পেজ পোস্টিং ও বুস্ট অটোমেশন"
                     : "Facebook Page Post & Boost Studio"}
@@ -425,8 +428,8 @@ export function AdminDashboard({
           </div>
 
           {/* Generator Controls */}
-          <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-[#fffbf5] p-4 border border-[#f1e4d8]">
-            <div>
+          <div className="grid gap-3 rounded-2xl bg-[#fffbf5] p-3.5 sm:p-4 border border-[#f1e4d8] sm:flex sm:flex-wrap sm:items-end">
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-[#6b5349] mb-1">
                 {locale === "bn" ? "ক্যাটাগরি বেছে নিন" : "Target Category"}
               </label>
@@ -435,7 +438,7 @@ export function AdminDashboard({
                 onChange={(e) =>
                   setFbCategory(e.target.value as CategorySlug | "all")
                 }
-                className="rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
+                className="w-full sm:w-auto rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
               >
                 {Object.entries(CATEGORY_LABELS).map(([slug, label]) => (
                   <option key={slug} value={slug}>
@@ -454,14 +457,14 @@ export function AdminDashboard({
                 step={50}
                 value={fbBudget}
                 onChange={(e) => setFbBudget(Number(e.target.value))}
-                className="w-36 rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
+                className="w-full sm:w-36 rounded-xl border border-[#f1e4d8] bg-white px-3 py-2 text-sm"
               />
             </div>
             <button
               type="button"
               disabled={generatingFb}
               onClick={generateFbCampaign}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
               <Sparkles className="h-4 w-4" />
               {locale === "bn"
@@ -478,7 +481,7 @@ export function AdminDashboard({
               return (
                 <div
                   key={camp.id}
-                  className="rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-4 space-y-2.5"
+                  className="min-w-0 rounded-2xl border border-[#f1e4d8] bg-[#fffbf5] p-3.5 sm:p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -498,7 +501,7 @@ export function AdminDashboard({
                     </span>
                   </div>
 
-                  <p className="whitespace-pre-line rounded-xl bg-white p-3 text-xs text-[#2d1810] border border-[#f1e4d8]">
+                  <p className="whitespace-pre-line rounded-xl bg-white p-3 text-xs text-[#2d1810] border border-[#f1e4d8] [overflow-wrap:anywhere]">
                     {captionText}
                   </p>
                   <div className="text-[11px] text-blue-700 font-medium break-all">
@@ -541,9 +544,9 @@ export function AdminDashboard({
         </section>
 
         {/* Orders + Automation Logs */}
-        <section className="grid gap-6 lg:grid-cols-12">
+        <section className="grid gap-5 sm:gap-6 lg:grid-cols-12">
           {/* COD Orders */}
-          <div className="lg:col-span-7 rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
+          <div className="min-w-0 lg:col-span-7 rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-[#9f1239]" />
@@ -615,8 +618,8 @@ export function AdminDashboard({
           </div>
 
           {/* Automation Engine Logs */}
-          <div className="lg:col-span-5 rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="min-w-0 lg:col-span-5 rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Zap className="h-5 w-5 text-amber-600" />
                 <h2 className="text-lg font-bold text-[#2d1810]">
@@ -663,7 +666,7 @@ export function AdminDashboard({
         </section>
 
         {/* 31-Item Inventory Manager */}
-        <section className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow">
+        <section className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow">
           <h2 className="mb-4 text-lg font-bold text-[#2d1810]">
             {locale === "bn"
               ? `31টি প্রোডাক্ট ইনভেন্টরি (${products.length} টি)`
@@ -725,7 +728,7 @@ export function AdminDashboard({
         {/* Owner Account Security & Password Change */}
         <section
           id="owner-security"
-          className="rounded-3xl border border-[#f1e4d8] bg-white p-6 cb-card-shadow"
+          className="rounded-3xl border border-[#f1e4d8] bg-white p-4 sm:p-6 cb-card-shadow"
         >
           <div className="mb-4 flex items-center gap-3 border-b border-[#f1e4d8] pb-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#2d1810] text-white">
@@ -758,7 +761,7 @@ export function AdminDashboard({
 
           <form
             onSubmit={handleChangeCredentials}
-            className="grid gap-3 sm:grid-cols-4 items-end"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end"
           >
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
@@ -870,7 +873,7 @@ export function AdminDashboard({
                   setSavingPin(false);
                 }
               }}
-              className="grid gap-3 sm:grid-cols-3 items-end"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end"
             >
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
@@ -915,7 +918,7 @@ export function AdminDashboard({
               <button
                 type="submit"
                 disabled={savingPin || newTwoStepPin.length !== 8}
-                className="rounded-xl bg-[#2d1810] px-4 py-2 text-xs font-bold text-white hover:bg-[#4a291b] disabled:opacity-50"
+                className="sm:col-span-2 lg:col-span-1 rounded-xl bg-[#2d1810] px-4 py-2 text-xs font-bold text-white hover:bg-[#4a291b] disabled:opacity-50"
               >
                 {savingPin
                   ? "..."
@@ -956,8 +959,8 @@ export function AdminDashboard({
                   ? "পাসওয়ার্ড ভুলে গেলে 'পাসওয়ার্ড রিসেট' ট্যাবে এই কোড দিয়ে পাসওয়ার্ড পুনরুদ্ধার করা যাবে:"
                   : "Save this code safely — use it in the Reset Password tab if you ever forget your password:"}
               </p>
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2">
-                <span className="font-mono font-bold text-[#2d1810]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2">
+                <span className="min-w-0 break-all font-mono font-bold text-[#2d1810]">
                   {recoveryCode ??
                     (locale === "bn"
                       ? "নতুন কোড তৈরি করতে ডানে ক্লিক করুন"
