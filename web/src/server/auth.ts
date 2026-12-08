@@ -5,9 +5,11 @@ import { getAppSetting, getDb, setAppSetting } from "./db";
 
 export const OWNER_SESSION_COOKIE = "rukucakeberry_owner_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const CHALLENGE_TTL_SECONDS = 60 * 5; // 5 minutes for 2nd step
 const DEFAULT_OWNER_USERNAME = "rokeya";
 const DEFAULT_OWNER_FULLNAME = "Rokeya Begum";
 const DEFAULT_STARTER_PASSWORD = "RukuAdmin@2026";
+const DEFAULT_STARTER_PIN = "20261206";
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MS = 5 * 60 * 1000;
 
@@ -17,12 +19,19 @@ export interface OwnerSessionPayload {
   exp: number;
 }
 
+interface TwoStepChallengePayload {
+  purpose: "2fa_challenge";
+  username: string;
+  exp: number;
+}
+
 export interface PublicOwnerUser {
   id: string;
   username: string;
   fullName: string;
   contact: string;
   role: string;
+  twoStepEnabled: boolean;
   isStarter: boolean;
   createdAt: string;
 }
@@ -35,6 +44,8 @@ interface StoredOwnerRow {
   role: string;
   password_hash: string;
   recovery_code_hash: string;
+  two_step_enabled: number;
+  two_step_pin_hash: string;
   is_starter: number;
   created_at: string;
 }
@@ -101,6 +112,10 @@ function clearFailures(key: string): void {
   getFailureStore().delete(key.toLowerCase());
 }
 
+export function isValidEightDigitPin(pin: string): boolean {
+  return /^\d{8}$/.test(pin.trim());
+}
+
 function hashPassword(password: string, existingSalt?: string): string {
   const salt = existingSalt ?? randomBytes(16).toString("hex");
   const derived = scryptSync(password, salt, 64).toString("hex");
@@ -142,56 +157,59 @@ function resolveSessionSecret(): string {
   return generated;
 }
 
-export function getOrCreateInviteCode(): string {
-  const envInvite = process.env.OWNER_INVITE_CODE?.trim();
-  if (envInvite) return envInvite;
-  const existing = getAppSetting("owner_invite_code")?.trim();
-  if (existing) return existing;
-  const fresh = generateReadableCode("RUKU-INV");
-  setAppSetting("owner_invite_code", fresh);
-  return fresh;
-}
-
-export function rotateInviteCode(): string {
-  const fresh = generateReadableCode("RUKU-INV");
-  setAppSetting("owner_invite_code", fresh);
-  return fresh;
-}
-
 function ensureOwnerUsersSeeded(): void {
   const db = getDb();
   const countRow = db
     .prepare("SELECT COUNT(*) as cnt FROM owner_users")
     .get() as { cnt: number };
-  if (countRow.cnt > 0) return;
 
-  const legacyUser = getAppSetting("owner_username")?.trim() || DEFAULT_OWNER_USERNAME;
-  const legacyHash =
-    getAppSetting("owner_password_hash")?.trim() ||
-    hashPassword(DEFAULT_STARTER_PASSWORD);
-  const usingDefault =
-    getAppSetting("owner_using_default_password") === "1" ||
-    verifyPasswordHash(DEFAULT_STARTER_PASSWORD, legacyHash);
+  if (countRow.cnt === 0) {
+    const legacyUser =
+      getAppSetting("owner_username")?.trim() || DEFAULT_OWNER_USERNAME;
+    const legacyHash =
+      getAppSetting("owner_password_hash")?.trim() ||
+      hashPassword(DEFAULT_STARTER_PASSWORD);
+    const usingDefault =
+      getAppSetting("owner_using_default_password") === "1" ||
+      verifyPasswordHash(DEFAULT_STARTER_PASSWORD, legacyHash);
 
-  const starterRecovery = generateReadableCode("RUKU-REC");
-  setAppSetting("owner_starter_recovery_code", starterRecovery);
+    const starterRecovery = generateReadableCode("RUKU-REC");
+    setAppSetting("owner_starter_recovery_code", starterRecovery);
 
-  db.prepare(
-    `INSERT INTO owner_users (
-      id, username, full_name, contact, role, password_hash, recovery_code_hash, is_starter, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    "owner-starter",
-    legacyUser,
-    DEFAULT_OWNER_FULLNAME,
-    "",
-    "owner",
-    legacyHash,
-    hashPassword(starterRecovery),
-    usingDefault ? 1 : 0,
-    new Date().toISOString()
-  );
-  getOrCreateInviteCode();
+    db.prepare(
+      `INSERT INTO owner_users (
+        id, username, full_name, contact, role, password_hash, recovery_code_hash,
+        two_step_enabled, two_step_pin_hash, is_starter, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
+    ).run(
+      "owner-starter",
+      legacyUser,
+      DEFAULT_OWNER_FULLNAME,
+      "",
+      "owner",
+      legacyHash,
+      hashPassword(starterRecovery),
+      hashPassword(DEFAULT_STARTER_PIN),
+      usingDefault ? 1 : 0,
+      new Date().toISOString()
+    );
+    return;
+  }
+
+  // Backfill starter 8-digit 2-step PIN if an earlier DB row was migrated without it
+  const missingPinRows = db
+    .prepare(
+      "SELECT id FROM owner_users WHERE two_step_pin_hash = '' OR two_step_pin_hash IS NULL"
+    )
+    .all() as Array<{ id: string }>;
+  if (missingPinRows.length > 0) {
+    const stmt = db.prepare(
+      "UPDATE owner_users SET two_step_enabled = 1, two_step_pin_hash = ? WHERE id = ?"
+    );
+    for (const r of missingPinRows) {
+      stmt.run(hashPassword(DEFAULT_STARTER_PIN), r.id);
+    }
+  }
 }
 
 function findOwnerUserByUsername(username: string): StoredOwnerRow | null {
@@ -215,6 +233,16 @@ export function isUsingStarterPassword(username?: string): boolean {
   return Boolean(user?.is_starter);
 }
 
+export function isUsingStarterPin(username?: string): boolean {
+  if (process.env.OWNER_TWO_STEP_PIN?.trim()) return false;
+  ensureOwnerUsersSeeded();
+  const user = username
+    ? findOwnerUserByUsername(username)
+    : findOwnerUserByUsername(DEFAULT_OWNER_USERNAME);
+  if (!user || !user.two_step_pin_hash) return false;
+  return verifyPasswordHash(DEFAULT_STARTER_PIN, user.two_step_pin_hash);
+}
+
 export function listOwnerUsers(): PublicOwnerUser[] {
   ensureOwnerUsersSeeded();
   const db = getDb();
@@ -227,23 +255,27 @@ export function listOwnerUsers(): PublicOwnerUser[] {
     fullName: r.full_name,
     contact: r.contact,
     role: r.role,
+    twoStepEnabled: Boolean(r.two_step_enabled && r.two_step_pin_hash),
     isStarter: Boolean(r.is_starter),
     createdAt: r.created_at,
   }));
 }
 
 export function getAdminSecurityOverview(username: string): {
-  inviteCode: string;
   starterRecoveryCode: string | null;
   users: PublicOwnerUser[];
   usingDefaultPassword: boolean;
+  usingDefaultPin: boolean;
+  twoStepEnabled: boolean;
 } {
   ensureOwnerUsersSeeded();
+  const user = findOwnerUserByUsername(username);
   return {
-    inviteCode: getOrCreateInviteCode(),
     starterRecoveryCode: getAppSetting("owner_starter_recovery_code"),
     users: listOwnerUsers(),
     usingDefaultPassword: isUsingStarterPassword(username),
+    usingDefaultPin: isUsingStarterPin(username),
+    twoStepEnabled: Boolean(user?.two_step_enabled && user?.two_step_pin_hash),
   };
 }
 
@@ -264,6 +296,58 @@ export function rotateUserRecoveryCode(
     setAppSetting("owner_starter_recovery_code", fresh);
   }
   return { ok: true, recoveryCode: fresh };
+}
+
+export function createTwoStepChallengeToken(username: string): string {
+  const payload: TwoStepChallengePayload = {
+    purpose: "2fa_challenge",
+    username,
+    exp: Math.floor(Date.now() / 1000) + CHALLENGE_TTL_SECONDS,
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url"
+  );
+  const sig = createHmac("sha256", resolveSessionSecret())
+    .update(encodedPayload)
+    .digest("base64url");
+  return `${encodedPayload}.${sig}`;
+}
+
+export function verifyTwoStepChallengeToken(
+  token: string | undefined | null
+): TwoStepChallengePayload | null {
+  if (!token || !token.includes(".")) return null;
+  const [encodedPayload, sig] = token.split(".");
+  if (!encodedPayload || !sig) return null;
+
+  const expectedSig = createHmac("sha256", resolveSessionSecret())
+    .update(encodedPayload)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (
+    sigBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(sigBuf, expectedBuf)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8")
+    ) as TwoStepChallengePayload;
+    if (
+      parsed.purpose !== "2fa_challenge" ||
+      !parsed.username ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export function createOwnerSessionToken(username: string): string {
@@ -354,7 +438,13 @@ export function verifyOwnerCredentials(input: {
   password: string;
   clientKey?: string;
 }):
-  | { ok: true; username: string; usingDefaultPassword: boolean }
+  | {
+      ok: true;
+      username: string;
+      usingDefaultPassword: boolean;
+      requiresTwoStep: boolean;
+      challengeToken?: string;
+    }
   | {
       ok: false;
       status: 401 | 429;
@@ -382,10 +472,16 @@ export function verifyOwnerCredentials(input: {
     safeCompareText(input.password, envPass)
   ) {
     clearFailures(key);
+    const hasEnvPin = Boolean(
+      process.env.OWNER_TWO_STEP_PIN?.trim() &&
+        isValidEightDigitPin(process.env.OWNER_TWO_STEP_PIN)
+    );
     return {
       ok: true,
       username: envUser,
       usingDefaultPassword: false,
+      requiresTwoStep: hasEnvPin,
+      challengeToken: hasEnvPin ? createTwoStepChallengeToken(envUser) : undefined,
     };
   }
 
@@ -413,10 +509,118 @@ export function verifyOwnerCredentials(input: {
   }
 
   clearFailures(key);
+  const requiresTwoStep = Boolean(user.two_step_enabled && user.two_step_pin_hash);
   return {
     ok: true,
     username: user.username,
     usingDefaultPassword: Boolean(user.is_starter),
+    requiresTwoStep,
+    challengeToken: requiresTwoStep
+      ? createTwoStepChallengeToken(user.username)
+      : undefined,
+  };
+}
+
+export function verifyTwoStepPin(input: {
+  challengeToken: string;
+  pin: string;
+  clientKey?: string;
+}):
+  | {
+      ok: true;
+      username: string;
+      usingDefaultPassword: boolean;
+      usingDefaultPin: boolean;
+    }
+  | {
+      ok: false;
+      status: 400 | 401 | 429;
+      error: string;
+      retryAfterSeconds?: number;
+      remainingAttempts?: number;
+    } {
+  const challenge = verifyTwoStepChallengeToken(input.challengeToken);
+  if (!challenge) {
+    return {
+      ok: false,
+      status: 401,
+      error: "২-ধাপ যাচাইয়ের সময় শেষ হয়েছে। অনুগ্রহ করে আবার ১ম ধাপ থেকে লগইন করুন।",
+    };
+  }
+
+  const rateKey = `2fa:${input.clientKey || "local"}:${challenge.username}`;
+  const rate = checkRateLimit(rateKey);
+  if (rate.blocked) {
+    return {
+      ok: false,
+      status: 429,
+      error: `অনেকবার ভুল পিন দেওয়া হয়েছে। ${rate.retryAfterSeconds} সেকেন্ড পর চেষ্টা করুন।`,
+      retryAfterSeconds: rate.retryAfterSeconds,
+    };
+  }
+
+  const cleanPin = input.pin.trim();
+  if (!isValidEightDigitPin(cleanPin)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "২য়-ধাপ পিন অবশ্যই ঠিক ৮ সংখ্যার (0-9) হতে হবে।",
+    };
+  }
+
+  const envPin = process.env.OWNER_TWO_STEP_PIN?.trim();
+  if (envPin && isValidEightDigitPin(envPin)) {
+    if (!safeCompareText(cleanPin, envPin)) {
+      const fail = recordFailure(rateKey);
+      if (fail.locked) {
+        return {
+          ok: false,
+          status: 429,
+          error: "নিরাপত্তার জন্য ৫ মিনিটের জন্য লগইন লক করা হয়েছে।",
+          retryAfterSeconds: fail.retryAfterSeconds,
+        };
+      }
+      return {
+        ok: false,
+        status: 401,
+        error: "৮-সংখ্যার ২য়-ধাপ পিন সঠিক নয়।",
+        remainingAttempts: fail.remainingAttempts,
+      };
+    }
+    clearFailures(rateKey);
+    return {
+      ok: true,
+      username: challenge.username,
+      usingDefaultPassword: false,
+      usingDefaultPin: false,
+    };
+  }
+
+  const user = findOwnerUserByUsername(challenge.username);
+  if (!user || !verifyPasswordHash(cleanPin, user.two_step_pin_hash)) {
+    const fail = recordFailure(rateKey);
+    if (fail.locked) {
+      return {
+        ok: false,
+        status: 429,
+        error: "নিরাপত্তার জন্য ৫ মিনিটের জন্য লগইন লক করা হয়েছে।",
+        retryAfterSeconds: fail.retryAfterSeconds,
+      };
+    }
+    return {
+      ok: false,
+      status: 401,
+      error: "৮-সংখ্যার ২য়-ধাপ পিন সঠিক নয়।",
+      remainingAttempts: fail.remainingAttempts,
+    };
+  }
+
+  clearFailures(rateKey);
+  return {
+    ok: true,
+    username: user.username,
+    usingDefaultPassword: Boolean(user.is_starter),
+    usingDefaultPin: verifyPasswordHash(DEFAULT_STARTER_PIN, user.two_step_pin_hash),
   };
 }
 
@@ -425,28 +629,18 @@ export function registerOwnerUser(input: {
   username: string;
   contact?: string;
   password: string;
-  inviteCode: string;
+  pin: string;
   clientKey?: string;
 }):
   | { ok: true; user: PublicOwnerUser; recoveryCode: string }
-  | { ok: false; status: 400 | 401 | 409 | 429; error: string } {
+  | { ok: false; status: 400 | 409 | 429; error: string } {
   const key = `reg:${input.clientKey || "local"}`;
   const rate = checkRateLimit(key);
   if (rate.blocked) {
     return {
       ok: false,
       status: 429,
-      error: `অনেকবার ভুল কোড দেওয়া হয়েছে। ${rate.retryAfterSeconds} সেকেন্ড পর চেষ্টা করুন।`,
-    };
-  }
-
-  const expectedInvite = getOrCreateInviteCode();
-  if (!safeCompareText(input.inviteCode, expectedInvite)) {
-    recordFailure(key);
-    return {
-      ok: false,
-      status: 401,
-      error: "ইনভাইট / সেটআপ কোড সঠিক নয়। মালিক প্যানেল থেকে সঠিক কোড নিন।",
+      error: `অনেকবার ভুল চেষ্টা করা হয়েছে। ${rate.retryAfterSeconds} সেকেন্ড পর চেষ্টা করুন।`,
     };
   }
 
@@ -467,6 +661,14 @@ export function registerOwnerUser(input: {
     };
   }
 
+  if (!isValidEightDigitPin(input.pin)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "২-ধাপের নিরাপত্তার জন্য ঠিক ৮ সংখ্যার (0-9) পিন দিন।",
+    };
+  }
+
   if (findOwnerUserByUsername(cleanUsername)) {
     return {
       ok: false,
@@ -483,8 +685,9 @@ export function registerOwnerUser(input: {
 
   db.prepare(
     `INSERT INTO owner_users (
-      id, username, full_name, contact, role, password_hash, recovery_code_hash, is_starter, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
+      id, username, full_name, contact, role, password_hash, recovery_code_hash,
+      two_step_enabled, two_step_pin_hash, is_starter, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 0, ?)`
   ).run(
     id,
     cleanUsername,
@@ -493,6 +696,7 @@ export function registerOwnerUser(input: {
     "manager",
     hashPassword(input.password),
     hashPassword(recoveryCode),
+    hashPassword(input.pin.trim()),
     createdAt
   );
 
@@ -504,6 +708,7 @@ export function registerOwnerUser(input: {
       fullName: input.fullName.trim(),
       contact: input.contact?.trim() ?? "",
       role: "manager",
+      twoStepEnabled: true,
       isStarter: false,
       createdAt,
     },
@@ -515,6 +720,7 @@ export function resetOwnerPassword(input: {
   username: string;
   recoveryCode: string;
   newPassword: string;
+  newPin?: string;
   clientKey?: string;
 }):
   | { ok: true; username: string; nextRecoveryCode: string }
@@ -534,6 +740,14 @@ export function resetOwnerPassword(input: {
       ok: false,
       status: 400,
       error: "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
+    };
+  }
+
+  if (input.newPin && input.newPin.trim() && !isValidEightDigitPin(input.newPin)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "নতুন ২য়-ধাপ পিন দিলে তা অবশ্যই ঠিক ৮ সংখ্যার (0-9) হতে হবে।",
     };
   }
 
@@ -566,9 +780,19 @@ export function resetOwnerPassword(input: {
   clearFailures(key);
   const nextRecoveryCode = generateReadableCode("RUKU-REC");
   const db = getDb();
+  const nextPinHash =
+    input.newPin && input.newPin.trim()
+      ? hashPassword(input.newPin.trim())
+      : user.two_step_pin_hash;
+
   db.prepare(
-    "UPDATE owner_users SET password_hash = ?, recovery_code_hash = ?, is_starter = 0 WHERE id = ?"
-  ).run(hashPassword(input.newPassword), hashPassword(nextRecoveryCode), user.id);
+    "UPDATE owner_users SET password_hash = ?, recovery_code_hash = ?, two_step_enabled = 1, two_step_pin_hash = ?, is_starter = 0 WHERE id = ?"
+  ).run(
+    hashPassword(input.newPassword),
+    hashPassword(nextRecoveryCode),
+    nextPinHash,
+    user.id
+  );
 
   if (user.id === "owner-starter") {
     setAppSetting("owner_password_hash", hashPassword(input.newPassword));
@@ -581,6 +805,41 @@ export function resetOwnerPassword(input: {
     username: user.username,
     nextRecoveryCode,
   };
+}
+
+export function updateTwoStepPin(input: {
+  username: string;
+  currentPassword: string;
+  newPin: string;
+}): { ok: true; username: string } | { ok: false; error: string } {
+  if (process.env.OWNER_TWO_STEP_PIN?.trim()) {
+    return {
+      ok: false,
+      error: "2-Step PIN is managed via OWNER_TWO_STEP_PIN environment variable.",
+    };
+  }
+
+  const user = findOwnerUserByUsername(input.username);
+  if (!user || !verifyPasswordHash(input.currentPassword, user.password_hash)) {
+    return {
+      ok: false,
+      error: "বর্তমান পাসওয়ার্ড সঠিক নয়।",
+    };
+  }
+
+  if (!isValidEightDigitPin(input.newPin)) {
+    return {
+      ok: false,
+      error: "২-ধাপের পিন অবশ্যই ঠিক ৮ সংখ্যার (0-9) হতে হবে।",
+    };
+  }
+
+  const db = getDb();
+  db.prepare(
+    "UPDATE owner_users SET two_step_enabled = 1, two_step_pin_hash = ? WHERE id = ?"
+  ).run(hashPassword(input.newPin.trim()), user.id);
+
+  return { ok: true, username: user.username };
 }
 
 export function updateOwnerCredentials(input: {

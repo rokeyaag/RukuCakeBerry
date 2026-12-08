@@ -3,6 +3,7 @@ import { OwnerLoginCard } from "@/components/OwnerLoginCard";
 import {
   getOwnerSessionFromCookies,
   isUsingStarterPassword,
+  isUsingStarterPin,
 } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function AdminPage() {
     <AdminDashboard
       initialUsername={session.username}
       initialUsingStarterPassword={isUsingStarterPassword(session.username)}
+      initialUsingStarterPin={isUsingStarterPin(session.username)}
     />
   );
 }

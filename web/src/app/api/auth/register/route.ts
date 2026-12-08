@@ -7,7 +7,7 @@ const registerSchema = z.object({
   username: z.string().min(3).max(32),
   contact: z.string().max(80).optional(),
   password: z.string().min(6).max(200),
-  inviteCode: z.string().min(4).max(80),
+  pin: z.string().regex(/^\d{8}$/, "ঠিক ৮ সংখ্যার ২য়-ধাপ পিন দিন"),
 });
 
 export async function POST(request: NextRequest) {
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "নাম, ৩+ অক্ষরের ইউজারনেম, ৬+ অক্ষরের পাসওয়ার্ড এবং সঠিক ইনভাইট কোড দিন।",
+            "নাম, ৩+ অক্ষরের ইউজারনেম, ৬+ অক্ষরের পাসওয়ার্ড এবং ঠিক ৮ সংখ্যার পিন দিন।",
         },
         { status: 400 }
       );
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       username: parsed.data.username,
       contact: parsed.data.contact,
       password: parsed.data.password,
-      inviteCode: parsed.data.inviteCode,
+      pin: parsed.data.pin,
       clientKey: clientIp,
     });
 

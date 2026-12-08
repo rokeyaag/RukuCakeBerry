@@ -40,8 +40,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (result.requiresTwoStep && result.challengeToken) {
+      return NextResponse.json({
+        ok: true,
+        requiresTwoStep: true,
+        username: result.username,
+        challengeToken: result.challengeToken,
+      });
+    }
+
     const response = NextResponse.json({
       ok: true,
+      requiresTwoStep: false,
       username: result.username,
       usingDefaultPassword: result.usingDefaultPassword,
     });

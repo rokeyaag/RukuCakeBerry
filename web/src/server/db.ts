@@ -175,6 +175,8 @@ function initSchema(db: DatabaseSync): void {
       role TEXT NOT NULL DEFAULT 'owner',
       password_hash TEXT NOT NULL,
       recovery_code_hash TEXT NOT NULL DEFAULT '',
+      two_step_enabled INTEGER NOT NULL DEFAULT 1,
+      two_step_pin_hash TEXT NOT NULL DEFAULT '',
       is_starter INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
@@ -210,6 +212,20 @@ function initSchema(db: DatabaseSync): void {
   }
   if (!cols.some((c) => c.name === "review_count")) {
     db.exec("ALTER TABLE products ADD COLUMN review_count INTEGER NOT NULL DEFAULT 0;");
+  }
+
+  const userCols = db.prepare("PRAGMA table_info(owner_users)").all() as Array<{
+    name: string;
+  }>;
+  if (!userCols.some((c) => c.name === "two_step_enabled")) {
+    db.exec(
+      "ALTER TABLE owner_users ADD COLUMN two_step_enabled INTEGER NOT NULL DEFAULT 1;"
+    );
+  }
+  if (!userCols.some((c) => c.name === "two_step_pin_hash")) {
+    db.exec(
+      "ALTER TABLE owner_users ADD COLUMN two_step_pin_hash TEXT NOT NULL DEFAULT '';"
+    );
   }
 }
 

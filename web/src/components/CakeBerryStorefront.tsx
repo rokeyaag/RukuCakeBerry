@@ -299,6 +299,8 @@ export function CakeBerryStorefront({
             <img
               src="/cakeberry-logo.jpg?v=3"
               alt="RukuCakeBerry Logo"
+              width={44}
+              height={44}
               className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover shadow-sm"
             />
             <div>
@@ -472,6 +474,8 @@ export function CakeBerryStorefront({
               <img
                 src="/cakeberry-logo.jpg?v=3"
                 alt="RukuCakeBerry Homemade Bakery & Foods"
+                width={112}
+                height={112}
                 className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-full object-cover shadow-md"
               />
               <div className="space-y-2">

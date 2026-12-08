@@ -14,6 +14,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { CATEGORY_LABELS } from "@/lib/i18n";
+import { PasswordInput } from "./PasswordInput";
 import type {
   CategorySlug,
   FacebookAutoPostResult,
@@ -451,9 +452,8 @@ export function ProductUploadStudio({
               placeholder="Facebook Page ID (e.g. 123456789012345)"
               className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs outline-none"
             />
-            <input
+            <PasswordInput
               required={!fbConfigured}
-              type="password"
               value={pageAccessToken}
               onChange={(e) => setPageAccessToken(e.target.value)}
               placeholder={
@@ -461,7 +461,9 @@ export function ProductUploadStudio({
                   ? `${maskedToken || "••••••••"} (Leave blank to keep saved token)`
                   : "Facebook Page Access Token (EAA...)"
               }
-              className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs outline-none"
+              showLabel={locale === "bn" ? "টোকেন দেখুন" : "Show token"}
+              hideLabel={locale === "bn" ? "টোকেন লুকান" : "Hide token"}
+              className="w-full rounded-xl border border-blue-200 bg-white py-2 pl-3 pr-9 text-xs outline-none"
             />
             <input
               type="text"

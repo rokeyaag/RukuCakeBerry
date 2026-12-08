@@ -3,13 +3,14 @@ import { beforeEach, describe, it } from "node:test";
 import { runCakeBerryAgent } from "../agent";
 import {
   createOwnerSessionToken,
-  getOrCreateInviteCode,
   listOwnerUsers,
   registerOwnerUser,
   resetOwnerPassword,
   updateOwnerCredentials,
+  updateTwoStepPin,
   verifyOwnerCredentials,
   verifyOwnerSessionToken,
+  verifyTwoStepPin,
 } from "../auth";
 import {
   buildFacebookCatalogFeed,
@@ -234,26 +235,23 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
     assert.equal(newAccept.ok, true);
   });
 
-  it("supports invite-guarded registration and recovery-code password reset", () => {
-    const wrongInvite = registerOwnerUser({
-      fullName: "Intruder",
-      username: "intruder1",
-      password: "Password123",
-      inviteCode: "WRONG-INV-CODE",
-      clientKey: "reg-wrong",
+  it("supports direct registration, 8-digit 2-step verification, and recovery reset", () => {
+    const shortPin = registerOwnerUser({
+      fullName: "Nusrat Manager",
+      username: "nusrat",
+      contact: "01711223344",
+      password: "ManagerPass!2026",
+      pin: "123456",
+      clientKey: "reg-short-pin",
     });
-    assert.equal(wrongInvite.ok, false);
-    if (!wrongInvite.ok) {
-      assert.equal(wrongInvite.status, 401);
-    }
+    assert.equal(shortPin.ok, false);
 
-    const invite = getOrCreateInviteCode();
     const reg = registerOwnerUser({
       fullName: "Nusrat Manager",
       username: "nusrat",
       contact: "01711223344",
       password: "ManagerPass!2026",
-      inviteCode: invite,
+      pin: "87654321",
       clientKey: "reg-ok",
     });
     assert.equal(reg.ok, true);
@@ -273,6 +271,7 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
       username: "nusrat",
       recoveryCode: reg.recoveryCode,
       newPassword: "ResetPass!99",
+      newPin: "11223344",
       clientKey: "rst-ok",
     });
     assert.equal(okReset.ok, true);
@@ -290,5 +289,29 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
       clientKey: "login-new-after-reset",
     });
     assert.equal(newLogin.ok, true);
+    if (!newLogin.ok) return;
+    assert.equal(newLogin.requiresTwoStep, true);
+    assert.ok(newLogin.challengeToken);
+
+    const wrongPin = verifyTwoStepPin({
+      challengeToken: newLogin.challengeToken,
+      pin: "00000000",
+      clientKey: "2fa-wrong",
+    });
+    assert.equal(wrongPin.ok, false);
+
+    const rightPin = verifyTwoStepPin({
+      challengeToken: newLogin.challengeToken,
+      pin: "11223344",
+      clientKey: "2fa-ok",
+    });
+    assert.equal(rightPin.ok, true);
+
+    const rotatedPin = updateTwoStepPin({
+      username: "nusrat",
+      currentPassword: "ResetPass!99",
+      newPin: "99887766",
+    });
+    assert.equal(rotatedPin.ok, true);
   });
 });

@@ -6,6 +6,11 @@ const resetSchema = z.object({
   username: z.string().min(1).max(80),
   recoveryCode: z.string().min(4).max(120),
   newPassword: z.string().min(6).max(200),
+  newPin: z
+    .string()
+    .regex(/^\d{8}$/)
+    .optional()
+    .or(z.literal("")),
 });
 
 export async function POST(request: NextRequest) {
@@ -31,6 +36,7 @@ export async function POST(request: NextRequest) {
       username: parsed.data.username,
       recoveryCode: parsed.data.recoveryCode,
       newPassword: parsed.data.newPassword,
+      newPin: parsed.data.newPin || undefined,
       clientKey: clientIp,
     });
 

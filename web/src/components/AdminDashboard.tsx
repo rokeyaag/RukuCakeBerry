@@ -30,6 +30,7 @@ import type {
   OrderStatus,
   Product,
 } from "@/lib/types";
+import { PasswordInput } from "./PasswordInput";
 import { ProductUploadStudio } from "./ProductUploadStudio";
 
 interface AutomationMetrics {
@@ -43,15 +44,20 @@ interface AutomationMetrics {
 export function AdminDashboard({
   initialUsername = "rokeya",
   initialUsingStarterPassword = false,
+  initialUsingStarterPin = false,
 }: {
   initialUsername?: string;
   initialUsingStarterPassword?: boolean;
+  initialUsingStarterPin?: boolean;
 }) {
   const router = useRouter();
   const [locale, setLocale] = useState<Locale>("bn");
   const [ownerUsername, setOwnerUsername] = useState(initialUsername);
   const [usingStarterPassword, setUsingStarterPassword] = useState(
     initialUsingStarterPassword
+  );
+  const [usingStarterPin, setUsingStarterPin] = useState(
+    initialUsingStarterPin
   );
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -72,10 +78,12 @@ export function AdminDashboard({
   const [currentPassword, setCurrentPassword] = useState("");
   const [newUsername, setNewUsername] = useState(initialUsername);
   const [newPassword, setNewPassword] = useState("");
+  const [pinCurrentPassword, setPinCurrentPassword] = useState("");
+  const [newTwoStepPin, setNewTwoStepPin] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
   const [savingSecurity, setSavingSecurity] = useState(false);
   const [securityMsg, setSecurityMsg] = useState<string | null>(null);
   const [securityErr, setSecurityErr] = useState<string | null>(null);
-  const [inviteCode, setInviteCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [teamUsers, setTeamUsers] = useState<
     Array<{
@@ -111,7 +119,6 @@ export function AdminDashboard({
       setLogs((autoJson.logs ?? []) as AutomationLog[]);
       setMetrics((autoJson.metrics ?? null) as AutomationMetrics | null);
       if (secJson) {
-        if (secJson.inviteCode) setInviteCode(String(secJson.inviteCode));
         if (secJson.starterRecoveryCode) {
           setRecoveryCode(String(secJson.starterRecoveryCode));
         }
@@ -324,21 +331,21 @@ export function AdminDashboard({
       </header>
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8">
-        {usingStarterPassword && (
+        {(usingStarterPassword || usingStarterPin) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
               <span>
                 {locale === "bn"
-                  ? "নিরাপত্তা সতর্কতা: আপনি এখনো প্রাথমিক পাসওয়ার্ড ব্যবহার করছেন। নিচের 'অ্যাকাউন্ট নিরাপত্তা' সেকশন থেকে নিজের নতুন পাসওয়ার্ড সেট করুন।"
-                  : "Security notice: You are still using the starter password. Please set your own password below in Owner Account Security."}
+                  ? "নিরাপত্তা সতর্কতা: আপনি এখনো প্রাথমিক পাসওয়ার্ড বা ৮-সংখ্যার পিন ব্যবহার করছেন। নিচের 'অ্যাকাউন্ট নিরাপত্তা' সেকশন থেকে নিজের নতুন পাসওয়ার্ড ও ৮-সংখ্যার ২য়-ধাপ পিন সেট করুন।"
+                  : "Security notice: You are still using a starter password or 8-digit PIN. Please set your own password & 8-digit 2-step PIN below in Owner Account Security."}
               </span>
             </div>
             <a
               href="#owner-security"
               className="rounded-lg bg-amber-800 px-3 py-1 font-bold text-white hover:bg-amber-900"
             >
-              {locale === "bn" ? "পাসওয়ার্ড বদলান" : "Change Password"}
+              {locale === "bn" ? "পাসওয়ার্ড ও পিন বদলান" : "Update Security"}
             </a>
           </div>
         )}
@@ -770,25 +777,29 @@ export function AdminDashboard({
               <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
                 {locale === "bn" ? "বর্তমান পাসওয়ার্ড *" : "Current Password *"}
               </label>
-              <input
+              <PasswordInput
                 required
-                type="password"
+                autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+                showLabel={locale === "bn" ? "পাসওয়ার্ড দেখুন" : "Show password"}
+                hideLabel={locale === "bn" ? "পাসওয়ার্ড লুকান" : "Hide password"}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] py-2 pl-3 pr-9 text-xs outline-none focus:border-[#9f1239]"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
                 {locale === "bn" ? "নতুন পাসওয়ার্ড (৬+ অক্ষর) *" : "New Password (6+ chars) *"}
               </label>
-              <input
+              <PasswordInput
                 required
                 minLength={6}
-                type="password"
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] px-3 py-2 text-xs outline-none focus:border-[#9f1239]"
+                showLabel={locale === "bn" ? "পাসওয়ার্ড দেখুন" : "Show password"}
+                hideLabel={locale === "bn" ? "পাসওয়ার্ড লুকান" : "Hide password"}
+                className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] py-2 pl-3 pr-9 text-xs outline-none focus:border-[#9f1239]"
               />
             </div>
             <button
@@ -804,55 +815,119 @@ export function AdminDashboard({
             </button>
           </form>
 
-          {/* Invite & Recovery Codes + Team List */}
-          <div className="mt-6 grid gap-4 border-t border-[#f1e4d8] pt-5 md:grid-cols-2">
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-amber-950">
+          {/* 8-Digit 2-Step Security PIN Update */}
+          <div className="mt-6 border-t border-[#f1e4d8] pt-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#2d1810]">
                   {locale === "bn"
-                    ? "অ্যাডমিন রেজিস্ট্রেশন ইনভাইট কোড"
-                    : "Admin Registration Invite Code"}
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const r = await fetch("/api/auth/security", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "rotate_invite" }),
-                    });
-                    const d = await r.json();
-                    if (d.inviteCode) setInviteCode(String(d.inviteCode));
-                  }}
-                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
-                >
-                  {locale === "bn" ? "নতুন কোড" : "Rotate"}
-                </button>
+                    ? "২-ধাপের ৮-সংখ্যার সিকিউরিটি পিন পরিবর্তন (8-Digit 2-Step PIN)"
+                    : "2-Step Verification — 8-Digit Security PIN"}
+                </h3>
+                <p className="text-[11px] text-[#6b5349]">
+                  {locale === "bn"
+                    ? "লগইনের ২য় ধাপে ব্যবহৃত ঠিক ৮ সংখ্যার (0-9) গোপন পিন এখান থেকে বদলান"
+                    : "Update the exact 8-digit numeric PIN required at Step 2 of every login"}
+                </p>
               </div>
-              <p className="text-[11px] text-amber-900/80">
-                {locale === "bn"
-                  ? "লগইন পেজের 'রেজিস্ট্রেশন' ট্যাব থেকে নতুন ম্যানেজার অ্যাকাউন্ট খুলতে এই কোডটি প্রয়োজন হবে:"
-                  : "Share this code only with trusted managers to register via the Register tab:"}
-              </p>
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2">
-                <span className="font-mono font-bold text-[#2d1810]">
-                  {inviteCode || "..."}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => inviteCode && copyCaption("inv-code", inviteCode)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-amber-800 px-2.5 py-1 text-[10px] font-bold text-white"
-                >
-                  {copiedId === "inv-code" ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  {copiedId === "inv-code" ? "Copied" : "Copy"}
-                </button>
-              </div>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900">
+                {locale === "bn" ? "৮-সংখ্যা ২-ধাপ সক্রিয়" : "8-Digit 2-Step Active"}
+              </span>
             </div>
 
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingPin(true);
+                setSecurityMsg(null);
+                setSecurityErr(null);
+                try {
+                  const res = await fetch("/api/auth/security", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "update_two_step_pin",
+                      currentPassword: pinCurrentPassword,
+                      newPin: newTwoStepPin,
+                    }),
+                  });
+                  const d = await res.json();
+                  if (!res.ok) {
+                    setSecurityErr(d.error ?? "Could not update 8-digit PIN");
+                    return;
+                  }
+                  setUsingStarterPin(false);
+                  setPinCurrentPassword("");
+                  setNewTwoStepPin("");
+                  setSecurityMsg(
+                    locale === "bn"
+                      ? "নতুন ৮-সংখ্যার ২য়-ধাপ সিকিউরিটি পিন সফলভাবে সেভ হয়েছে!"
+                      : "New 8-digit 2-step security PIN saved!"
+                  );
+                } catch {
+                  setSecurityErr("Network error updating 8-digit PIN.");
+                } finally {
+                  setSavingPin(false);
+                }
+              }}
+              className="grid gap-3 sm:grid-cols-3 items-end"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#2d1810]">
+                  {locale === "bn" ? "বর্তমান পাসওয়ার্ড *" : "Current Password *"}
+                </label>
+                <PasswordInput
+                  required
+                  autoComplete="current-password"
+                  value={pinCurrentPassword}
+                  onChange={(e) => setPinCurrentPassword(e.target.value)}
+                  showLabel={locale === "bn" ? "পাসওয়ার্ড দেখুন" : "Show password"}
+                  hideLabel={locale === "bn" ? "পাসওয়ার্ড লুকান" : "Hide password"}
+                  className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] py-2 pl-3 pr-9 text-xs outline-none focus:border-[#9f1239]"
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[#2d1810]">
+                  <label>
+                    {locale === "bn"
+                      ? "নতুন ৮-সংখ্যার পিন (0-9) *"
+                      : "New 8-Digit PIN (0-9) *"}
+                  </label>
+                  <span className="font-mono text-[11px] text-[#9f1239]">
+                    {newTwoStepPin.length}/8
+                  </span>
+                </div>
+                <PasswordInput
+                  required
+                  inputMode="numeric"
+                  pattern="\d{8}"
+                  maxLength={8}
+                  value={newTwoStepPin}
+                  onChange={(e) =>
+                    setNewTwoStepPin(e.target.value.replace(/\D/g, "").slice(0, 8))
+                  }
+                  placeholder="12345678"
+                  showLabel={locale === "bn" ? "পিন দেখুন" : "Show PIN"}
+                  hideLabel={locale === "bn" ? "পিন লুকান" : "Hide PIN"}
+                  className="w-full rounded-xl border border-[#f1e4d8] bg-[#fffbf5] py-2 pl-3 pr-9 font-mono text-xs tracking-widest outline-none focus:border-[#9f1239]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingPin || newTwoStepPin.length !== 8}
+                className="rounded-xl bg-[#2d1810] px-4 py-2 text-xs font-bold text-white hover:bg-[#4a291b] disabled:opacity-50"
+              >
+                {savingPin
+                  ? "..."
+                  : locale === "bn"
+                  ? "৮-সংখ্যার পিন সেভ করুন"
+                  : "Save 8-Digit PIN"}
+              </button>
+            </form>
+          </div>
+
+          {/* Recovery Code + Team List */}
+          <div className="mt-6 border-t border-[#f1e4d8] pt-5">
             <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-blue-950">

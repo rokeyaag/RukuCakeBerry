@@ -3,12 +3,14 @@ import { z } from "zod";
 import {
   getAdminSecurityOverview,
   requireOwnerSession,
-  rotateInviteCode,
   rotateUserRecoveryCode,
+  updateTwoStepPin,
 } from "@/server/auth";
 
 const actionSchema = z.object({
-  action: z.enum(["rotate_invite", "rotate_recovery"]),
+  action: z.enum(["rotate_recovery", "update_two_step_pin"]),
+  currentPassword: z.string().optional(),
+  newPin: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -33,9 +35,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (parsed.data.action === "rotate_invite") {
-      const inviteCode = rotateInviteCode();
-      return NextResponse.json({ inviteCode });
+    if (parsed.data.action === "update_two_step_pin") {
+      const updatedPin = updateTwoStepPin({
+        username: auth.session.username,
+        currentPassword: parsed.data.currentPassword ?? "",
+        newPin: parsed.data.newPin ?? "",
+      });
+      if (!updatedPin.ok) {
+        return NextResponse.json({ error: updatedPin.error }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true, username: updatedPin.username });
     }
 
     const rotated = rotateUserRecoveryCode(auth.session.username);
