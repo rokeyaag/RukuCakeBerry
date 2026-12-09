@@ -30,6 +30,7 @@ import type {
   OrderStatus,
   Product,
 } from "@/lib/types";
+import { OwnerCopilotPanel } from "./OwnerCopilotPanel";
 import { PasswordInput } from "./PasswordInput";
 import { ProductUploadStudio } from "./ProductUploadStudio";
 
@@ -387,6 +388,9 @@ export function AdminDashboard({
             </div>
           </div>
         </section>
+
+        {/* Phase 3: Owner Operations Multi-Agent Copilot */}
+        <OwnerCopilotPanel locale={locale} onActionExecuted={loadAll} />
 
         {/* Upload New Product + Agentic AI Facebook Auto-Poster */}
         <ProductUploadStudio

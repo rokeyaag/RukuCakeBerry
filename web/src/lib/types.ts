@@ -128,6 +128,61 @@ export interface FacebookCampaign {
   createdAt: string;
 }
 
+export type AgentRoleId =
+  | "supervisor"
+  | "menu_cake"
+  | "order_checkout"
+  | "facebook_growth"
+  | "owner_ops";
+
+export interface AgentStepTrace {
+  agent: AgentRoleId;
+  roleBn: string;
+  roleEn: string;
+  status: "completed" | "needs_info";
+  summary: string;
+}
+
+export interface AgentChatHistoryTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface AgentOrderDraft {
+  items: Array<{
+    productId: string;
+    nameBn: string;
+    nameEn: string;
+    quantity: number;
+    unitPriceBdt: number;
+  }>;
+  customerName?: string;
+  phone?: string;
+  area?: string;
+  address?: string;
+  notes?: string;
+  missingFields: Array<"customerName" | "phone" | "area" | "address">;
+  estimatedSubtotalBdt: number;
+}
+
+export interface AgentOwnerInsights {
+  totalOrders: number;
+  pendingOrders: number;
+  totalRevenueBdt: number;
+  facebookOrders: number;
+  lowStockProducts: Array<{
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    stock: number;
+  }>;
+  topCampaigns: Array<{
+    title: string;
+    clicks: number;
+    conversions: number;
+  }>;
+}
+
 export interface AgentToolTrace {
   tool: string;
   summary: string;
@@ -150,6 +205,11 @@ export interface AgentChatResponse {
     captionEn: string;
     utmUrl: string;
   };
+  agentsInvolved?: AgentStepTrace[];
+  trackedOrder?: Order | null;
+  placedOrder?: Order | null;
+  orderDraft?: AgentOrderDraft | null;
+  ownerInsights?: AgentOwnerInsights;
   toolsUsed: AgentToolTrace[];
 }
 

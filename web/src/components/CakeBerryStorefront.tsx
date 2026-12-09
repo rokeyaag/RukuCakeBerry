@@ -775,6 +775,14 @@ export function CakeBerryStorefront({
             locale={locale}
             onAddProduct={(p) => addToCart(p)}
             onAddQuickCombo={addQuickCombo}
+            onOrderPlaced={async (order) => {
+              setPlacedOrder(order);
+              const prodRes = await fetch("/api/products");
+              if (prodRes.ok) {
+                const prodJson = await prodRes.json();
+                setProducts(prodJson.products as Product[]);
+              }
+            }}
           />
         </div>
 

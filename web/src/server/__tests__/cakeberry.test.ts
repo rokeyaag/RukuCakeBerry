@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { runCakeBerryAgent } from "../agent";
+import { runCakeBerryAgent, runOwnerCopilotAgent } from "../agent";
 import {
   createOwnerSessionToken,
   listOwnerUsers,
@@ -313,5 +313,55 @@ describe("CakeBerry Backend, Agentic AI & Automation", () => {
       newPin: "99887766",
     });
     assert.equal(rotatedPin.ok, true);
+  });
+
+  it("orchestrates Phase 1-3 Multi-Agent routing, conversational COD checkout, and Owner Copilot", async () => {
+    // Seed an initial order so tracking + owner analytics have live data
+    const { order: initialOrder } = createOrder({
+      customerName: "Tanvir Ahmed",
+      phone: "01755667788",
+      address: "Road 7, Block C, Mirpur",
+      area: "Mirpur",
+      items: [{ productId: "cb-19", quantity: 2 }],
+    });
+
+    // Phase 1: Multi-intent Supervisor (Custom Cake Quote + Live Order Tracking in one prompt)
+    const multiIntent = await runCakeBerryAgent(
+      `2 pound chocolate cake koto? r ${initialOrder.orderCode} track koro`
+    );
+    assert.ok(multiIntent.customCakeQuote);
+    assert.equal(multiIntent.trackedOrder?.orderCode, initialOrder.orderCode);
+    assert.ok(
+      multiIntent.agentsInvolved?.some((a) => a.agent === "supervisor") &&
+        multiIntent.agentsInvolved?.some((a) => a.agent === "menu_cake") &&
+        multiIntent.agentsInvolved?.some((a) => a.agent === "order_checkout")
+    );
+
+    // Phase 2: Conversational COD Checkout (Step A: draft with missing details -> Step B: confirm order)
+    const draftTurn = await runCakeBerryAgent("1টা খেজুর গুড়ের কেক অর্ডার করো");
+    assert.ok(draftTurn.orderDraft);
+    assert.ok(draftTurn.orderDraft!.items.some((i) => i.productId === "cb-01"));
+    assert.ok(draftTurn.orderDraft!.missingFields.length > 0);
+
+    const beforeStock = getProductById("cb-01")!.stock;
+    const confirmedTurn = await runCakeBerryAgent(
+      "নাম: Sadia Rahman, ফোন: 01812345678, এলাকা: Dhanmondi, ঠিকানা: House 15 Road 6",
+      { pendingOrderDraft: draftTurn.orderDraft }
+    );
+    assert.ok(confirmedTurn.placedOrder);
+    assert.equal(confirmedTurn.placedOrder!.sourceChannel, "agent");
+    assert.equal(getProductById("cb-01")!.stock, beforeStock - 1);
+
+    // Phase 3: Owner Operations Copilot (sales, digest, Facebook boost recommendation)
+    const ownerReply = await runOwnerCopilotAgent(
+      "আজকের বিক্রি, ডেইলি ডাইজেস্ট ও ফেসবুক বুস্ট ক্যাম্পেইন তৈরি করো"
+    );
+    assert.ok(ownerReply.ownerInsights);
+    assert.equal(ownerReply.ownerInsights!.totalOrders, 2);
+    assert.ok(ownerReply.fbPostDraft);
+    assert.ok(
+      ownerReply.agentsInvolved?.some((a) => a.agent === "owner_ops") &&
+        ownerReply.agentsInvolved?.some((a) => a.agent === "facebook_growth")
+    );
   });
 });
