@@ -52,8 +52,62 @@ export interface Order {
   createdAt?: string;
 }
 
+export type AgentRoleId =
+  | "supervisor"
+  | "menu_cake"
+  | "order_checkout"
+  | "facebook_growth"
+  | "owner_ops";
+
+export interface AgentStepTrace {
+  agent: AgentRoleId;
+  roleBn: string;
+  roleEn: string;
+  status: "completed" | "needs_info";
+  summary: string;
+}
+
+export interface AgentChatHistoryTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface AgentOrderDraft {
+  items: Array<{
+    productId: string;
+    nameBn: string;
+    nameEn: string;
+    quantity: number;
+    unitPriceBdt: number;
+  }>;
+  customerName?: string;
+  phone?: string;
+  area?: string;
+  address?: string;
+  notes?: string;
+  missingFields: Array<"customerName" | "phone" | "area" | "address">;
+  estimatedSubtotalBdt: number;
+}
+
 export interface AgentResponse {
   replyBn: string;
   replyEn: string;
   suggestedProducts: Product[];
+  quickCartItems?: Array<{ productId: string; quantity: number }>;
+  customCakeQuote?: {
+    flavor: string;
+    weightPound: number;
+    estimatedPriceBdt: number;
+    prepHours: number;
+    message?: string;
+  };
+  fbPostDraft?: {
+    captionBn: string;
+    captionEn: string;
+    utmUrl: string;
+  };
+  agentsInvolved?: AgentStepTrace[];
+  trackedOrder?: Order | null;
+  placedOrder?: Order | null;
+  orderDraft?: AgentOrderDraft | null;
 }

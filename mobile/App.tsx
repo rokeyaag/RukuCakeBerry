@@ -24,7 +24,14 @@ import {
   trackOrders,
 } from "./src/api";
 import type { ProductReviewItem } from "./src/api";
-import type { CategorySlug, Locale, Order, Product } from "./src/types";
+import type {
+  AgentOrderDraft,
+  AgentResponse,
+  CategorySlug,
+  Locale,
+  Order,
+  Product,
+} from "./src/types";
 
 type TabName = "menu" | "cart" | "agent" | "track";
 
@@ -56,9 +63,20 @@ export default function App() {
 
   const [agentQuery, setAgentQuery] = useState("");
   const [agentReplies, setAgentReplies] = useState<
-    Array<{ id: string; text: string; products?: Product[] }>
+    Array<{
+      id: string;
+      role: "user" | "assistant";
+      text: string;
+      response?: AgentResponse;
+    }>
   >([]);
   const [agentLoading, setAgentLoading] = useState(false);
+  const [pendingOrderDraft, setPendingOrderDraft] =
+    useState<AgentOrderDraft | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftPhone, setDraftPhone] = useState("");
+  const [draftArea, setDraftArea] = useState("Dhaka");
+  const [draftAddress, setDraftAddress] = useState("");
 
   const [trackQuery, setTrackQuery] = useState("");
   const [tracked, setTracked] = useState<Order[]>([]);
@@ -158,23 +176,90 @@ export default function App() {
     }
   }
 
-  async function sendAgentPrompt() {
-    if (!agentQuery.trim() || agentLoading) return;
+  async function sendAgentPrompt(
+    customText?: string,
+    overrideDraft?: AgentOrderDraft | null
+  ) {
+    const query = (customText ?? agentQuery).trim();
+    if (!query || agentLoading) return;
+
+    const history = agentReplies
+      .slice(-8)
+      .map((r) => ({ role: r.role, text: r.text }));
+
+    setAgentReplies((prev) => [
+      ...prev,
+      { id: `u_${Date.now()}`, role: "user", text: query },
+    ]);
+    if (!customText) setAgentQuery("");
     setAgentLoading(true);
     try {
-      const res = await askCakeBerryAgent(agentQuery.trim());
+      const res = await askCakeBerryAgent(query, {
+        history,
+        pendingOrderDraft:
+          overrideDraft !== undefined ? overrideDraft : pendingOrderDraft,
+      });
+
+      if (res.placedOrder) {
+        setPendingOrderDraft(null);
+        setConfirmedOrder(res.placedOrder);
+        setTrackQuery(res.placedOrder.orderCode);
+        setDraftName("");
+        setDraftPhone("");
+        setDraftAddress("");
+        fetchProducts().then(setProducts).catch(() => {});
+      } else if (res.orderDraft) {
+        setPendingOrderDraft(res.orderDraft);
+        if (res.orderDraft.customerName) setDraftName(res.orderDraft.customerName);
+        if (res.orderDraft.phone) setDraftPhone(res.orderDraft.phone);
+        if (res.orderDraft.area) setDraftArea(res.orderDraft.area);
+        if (res.orderDraft.address) setDraftAddress(res.orderDraft.address);
+      }
+
       setAgentReplies((prev) => [
         ...prev,
         {
-          id: String(Date.now()),
+          id: `a_${Date.now()}`,
+          role: "assistant",
           text: locale === "bn" ? res.replyBn : res.replyEn,
-          products: res.suggestedProducts,
+          response: res,
         },
       ]);
-      setAgentQuery("");
+    } catch {
+      setAgentReplies((prev) => [
+        ...prev,
+        {
+          id: `err_${Date.now()}`,
+          role: "assistant",
+          text:
+            locale === "bn"
+              ? "সংযোগ পাওয়া যাচ্ছে না — ব্যাকএন্ড সার্ভার চালু আছে কিনা দেখুন।"
+              : "Could not reach RukuCakeBerry Multi-Agent backend.",
+        },
+      ]);
     } finally {
       setAgentLoading(false);
     }
+  }
+
+  function submitMobileAgentDraft() {
+    if (!pendingOrderDraft) return;
+    if (!draftName.trim() || !draftPhone.trim() || !draftArea.trim() || !draftAddress.trim()) {
+      return;
+    }
+    const completed: AgentOrderDraft = {
+      ...pendingOrderDraft,
+      customerName: draftName.trim(),
+      phone: draftPhone.trim(),
+      area: draftArea.trim(),
+      address: draftAddress.trim(),
+      missingFields: [],
+    };
+    const msg =
+      locale === "bn"
+        ? `নাম: ${completed.customerName}, ফোন: ${completed.phone}, এলাকা: ${completed.area}, ঠিকানা: ${completed.address} — অর্ডার কনফার্ম করুন`
+        : `Name: ${completed.customerName}, Phone: ${completed.phone}, Area: ${completed.area}, Address: ${completed.address} — confirm order`;
+    sendAgentPrompt(msg, completed);
   }
 
   async function runTrack() {
@@ -420,23 +505,168 @@ export default function App() {
 
         {tab === "agent" && (
           <View style={{ flex: 1 }}>
-            <ScrollView style={{ flex: 1 }}>
-              {agentReplies.map((r) => (
-                <View key={r.id} style={styles.card}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardDesc}>{r.text}</Text>
-                    {r.products?.slice(0, 3).map((p) => (
-                      <Pressable
-                        key={p.id}
-                        onPress={() => addToCart(p)}
-                        style={{ marginTop: 6 }}
-                      >
-                        <Text style={styles.cardPrice}>
-                          + {locale === "bn" ? p.nameBn : p.nameEn} (৳{p.priceBdt})
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ maxHeight: 40, marginBottom: 8 }}
+            >
+              {(locale === "bn"
+                ? [
+                    "শীতের কেক কি কি আছে?",
+                    "2 pound chocolate cake koto?",
+                    "১টা খেজুর গুড়ের কেক অর্ডার করো",
+                  ]
+                : [
+                    "Show winter cakes",
+                    "2 pound chocolate cake quote",
+                    "Order 1 Khejur Gur Cake",
+                  ]
+              ).map((chip) => (
+                <Pressable
+                  key={chip}
+                  onPress={() => sendAgentPrompt(chip)}
+                  style={styles.catChip}
+                >
+                  <Text style={styles.catChipText}>{chip}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }}>
+              {agentReplies.length === 0 && (
+                <View style={styles.card}>
+                  <Text style={styles.cardDesc}>
+                    {locale === "bn"
+                      ? "RukuCakeBerry Multi-Agent AI (Supervisor + Menu/Cake + Order & Checkout) প্রস্তুত! নিচে লিখুন অথবা উপরের বাটনে ট্যাপ করুন।"
+                      : "RukuCakeBerry Multi-Agent AI (Supervisor + Menu/Cake + Order & Checkout) is ready!"}
+                  </Text>
+                </View>
+              )}
+
+              {agentReplies.map((r, idx) => (
+                <View
+                  key={r.id}
+                  style={[
+                    styles.card,
+                    {
+                      flexDirection: "column",
+                      alignItems: "stretch",
+                      backgroundColor: r.role === "user" ? "#9f1239" : "#ffffff",
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.cardDesc,
+                      { color: r.role === "user" ? "#ffffff" : "#2d1810", marginTop: 0 },
+                    ]}
+                  >
+                    {r.text}
+                  </Text>
+
+                  {r.response?.agentsInvolved && r.response.agentsInvolved.length > 0 && (
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                      {r.response.agentsInvolved.map((ag, agIdx) => (
+                        <View
+                          key={`${ag.agent}-${agIdx}`}
+                          style={{
+                            backgroundColor: "#fff1f2",
+                            borderColor: "#fecdd3",
+                            borderWidth: 1,
+                            borderRadius: 999,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                          }}
+                        >
+                          <Text style={{ fontSize: 10, fontWeight: "700", color: "#9f1239" }}>
+                            {locale === "bn" ? ag.roleBn : ag.roleEn}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {r.response?.placedOrder && (
+                    <View style={[styles.successBox, { marginTop: 8, marginBottom: 0 }]}>
+                      <Text style={styles.successTitle}>
+                        {r.response.placedOrder.orderCode} • ৳
+                        {r.response.placedOrder.totalBdt} (COD)
+                      </Text>
+                    </View>
+                  )}
+
+                  {r.response?.trackedOrder && (
+                    <View style={[styles.summaryBox, { marginTop: 8, marginBottom: 0 }]}>
+                      <Text style={styles.cardTitle}>
+                        {r.response.trackedOrder.orderCode} —{" "}
+                        {r.response.trackedOrder.status}
+                      </Text>
+                      <Text style={styles.cardDesc}>
+                        {r.response.trackedOrder.area} • ৳
+                        {r.response.trackedOrder.totalBdt} (COD)
+                      </Text>
+                    </View>
+                  )}
+
+                  {r.response?.orderDraft &&
+                    pendingOrderDraft &&
+                    idx === agentReplies.length - 1 && (
+                      <View style={{ marginTop: 10, gap: 6 }}>
+                        <Text style={styles.cardTitle}>
+                          {locale === "bn"
+                            ? "চ্যাট COD অর্ডার কনফার্মেশন"
+                            : "Quick Chat COD Checkout"}
                         </Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                        <TextInput
+                          value={draftName}
+                          onChangeText={setDraftName}
+                          placeholder={locale === "bn" ? "আপনার নাম *" : "Full Name *"}
+                          style={styles.input}
+                        />
+                        <TextInput
+                          value={draftPhone}
+                          onChangeText={setDraftPhone}
+                          keyboardType="phone-pad"
+                          placeholder={locale === "bn" ? "মোবাইল নম্বর (01...) *" : "Phone *"}
+                          style={styles.input}
+                        />
+                        <TextInput
+                          value={draftArea}
+                          onChangeText={setDraftArea}
+                          placeholder={locale === "bn" ? "এলাকা *" : "Area *"}
+                          style={styles.input}
+                        />
+                        <TextInput
+                          value={draftAddress}
+                          onChangeText={setDraftAddress}
+                          placeholder={locale === "bn" ? "পূর্ণ ঠিকানা *" : "Full Address *"}
+                          style={styles.input}
+                        />
+                        <Pressable
+                          onPress={submitMobileAgentDraft}
+                          disabled={agentLoading}
+                          style={styles.primaryBtn}
+                        >
+                          <Text style={styles.primaryBtnText}>
+                            {locale === "bn"
+                              ? "অর্ডার কনফার্ম করুন (COD)"
+                              : "Confirm COD Order"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
+
+                  {r.response?.suggestedProducts?.slice(0, 3).map((p) => (
+                    <Pressable
+                      key={p.id}
+                      onPress={() => addToCart(p)}
+                      style={{ marginTop: 6 }}
+                    >
+                      <Text style={styles.cardPrice}>
+                        + {locale === "bn" ? p.nameBn : p.nameEn} (৳{p.priceBdt})
+                      </Text>
+                    </Pressable>
+                  ))}
                 </View>
               ))}
             </ScrollView>
@@ -446,12 +676,12 @@ export default function App() {
                 onChangeText={setAgentQuery}
                 placeholder={
                   locale === "bn"
-                    ? "শীতের কেক বা কম্বো জিজ্ঞেস করুন..."
-                    : "Ask RukuCakeBerry AI..."
+                    ? "কেক, কম্বো বা সরাসরি অর্ডার লিখুন..."
+                    : "Ask RukuCakeBerry AI or order..."
                 }
                 style={[styles.input, { flex: 1, marginBottom: 0 }]}
               />
-              <Pressable onPress={sendAgentPrompt} style={styles.addBtn}>
+              <Pressable onPress={() => sendAgentPrompt()} style={styles.addBtn}>
                 <Text style={styles.addBtnText}>
                   {locale === "bn" ? "পাঠান" : "Ask"}
                 </Text>

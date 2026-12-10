@@ -12,6 +12,23 @@ import {
   listProducts,
 } from "./db";
 
+function dispatchAutomationWebhook(logs: AutomationLog[]): void {
+  const webhookUrl = process.env.AUTOMATION_WEBHOOK_URL?.trim();
+  if (!webhookUrl || logs.length === 0) return;
+
+  // Fire-and-forget notification for external SMS/WhatsApp/n8n/Zapier bridges
+  fetch(webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brand: BRAND_INFO.name,
+      timestamp: new Date().toISOString(),
+      events: logs,
+    }),
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => {});
+}
+
 export function triggerOrderCreatedAutomation(
   order: Order,
   lowStockProducts: Product[]
@@ -77,12 +94,13 @@ export function triggerOrderCreatedAutomation(
     );
   }
 
+  dispatchAutomationWebhook(logs);
   return logs;
 }
 
 export function triggerOrderStatusAutomation(order: Order): AutomationLog {
   const label = ORDER_STATUS_LABELS[order.status];
-  return insertAutomationLog({
+  const log = insertAutomationLog({
     eventType: "order_status_changed",
     title: `Order ${order.orderCode} -> ${label.en}`,
     channel: "whatsapp_sms",
@@ -94,6 +112,8 @@ export function triggerOrderStatusAutomation(order: Order): AutomationLog {
       messageEn: `RukuCakeBerry update: Your order ${order.orderCode} is now "${label.en}".`,
     },
   });
+  dispatchAutomationWebhook([log]);
+  return log;
 }
 
 export function generateAndSaveFacebookCampaign(input: {

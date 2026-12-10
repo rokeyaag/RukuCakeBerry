@@ -1,5 +1,11 @@
 import { NativeModules } from "react-native";
-import type { AgentResponse, Order, Product } from "./types";
+import type {
+  AgentChatHistoryTurn,
+  AgentOrderDraft,
+  AgentResponse,
+  Order,
+  Product,
+} from "./types";
 
 declare const process:
   | { env?: Record<string, string | undefined> }
@@ -59,11 +65,21 @@ export async function placeCodOrder(payload: {
   return data.order;
 }
 
-export async function askCakeBerryAgent(message: string): Promise<AgentResponse> {
+export async function askCakeBerryAgent(
+  message: string,
+  options?: {
+    history?: AgentChatHistoryTurn[];
+    pendingOrderDraft?: AgentOrderDraft | null;
+  }
+): Promise<AgentResponse> {
   const res = await fetch(`${API_BASE_URL}/api/agent/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({
+      message,
+      history: options?.history,
+      pendingOrderDraft: options?.pendingOrderDraft,
+    }),
   });
   if (!res.ok) {
     throw new Error("Agent unavailable");

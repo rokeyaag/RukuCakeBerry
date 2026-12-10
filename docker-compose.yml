@@ -1,0 +1,15 @@
+services:
+  rukucakeberry-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: rukucakeberry-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./web/.env.local
+    volumes:
+      - ./web/data:/app/data
+      - ./web/public/products:/app/public/products
+      - ./web/public/certificates:/app/public/certificates
